@@ -1,0 +1,408 @@
+{
+  "schema_version": "applied-ai-observatory/0.1",
+  "retrieval_date": "2026-12-05",
+  "capabilities": [
+    {
+      "id": "cap-externalized-state-context",
+      "name": "Externalized state and context engineering",
+      "problem": "Long-horizon agents lose or corrupt state when plans, artifacts, approvals, and tool effects live only inside a transcript.",
+      "design_invariant": "Transcripts are working memory; durable plans, artifacts, approvals, budgets, and task state belong in typed external stores with ownership and provenance.",
+      "evaluation_questions": [
+        "Can the task resume after context compaction or worker restart?",
+        "Can a human inspect state without reading the entire transcript?",
+        "Are memory writes schemaed, attributable, and reversible?"
+      ]
+    },
+    {
+      "id": "cap-durable-execution-recovery",
+      "name": "Durable execution and failure recovery",
+      "problem": "Agent workflows crash between model calls, tool invocations, approvals, deployments, and external side effects.",
+      "design_invariant": "Completed steps and side-effect results must be recorded so replay or journaling can resume without duplicating non-idempotent effects.",
+      "evaluation_questions": [
+        "Which operations are inside the recorded boundary?",
+        "What happens if a worker dies mid-tool-call?",
+        "Can retries duplicate a payment, deployment, message, or robot action?"
+      ]
+    },
+    {
+      "id": "cap-permissioning-policy-enforcement",
+      "name": "Permissioning and deterministic policy enforcement",
+      "problem": "Prompts and memory are advisory; high-impact tools require authority outside the model.",
+      "design_invariant": "Allow/ask/deny decisions, secrets access, irreversible actions, and audit invariants must be enforced by a tool broker or policy engine, not by model intention.",
+      "evaluation_questions": [
+        "Where is authorization evaluated?",
+        "Can a malicious or confused tool server become a deputy with excess privilege?",
+        "Are dangerous commands blocked even if the model forgets instructions?"
+      ]
+    },
+    {
+      "id": "cap-execution-isolation",
+      "name": "Execution isolation and sandboxing",
+      "problem": "Agents execute untrusted generated code, install dependencies, browse hostile content, and manipulate real files.",
+      "design_invariant": "Untrusted execution must run in an isolated, reproducible environment with explicit filesystem/network/secrets boundaries and disposable state by default.",
+      "evaluation_questions": [
+        "What kernel/VM/container boundary is actually present?",
+        "Can the sandbox reach production credentials or internal networks?",
+        "Can the exact tool environment be rebuilt for evaluation?"
+      ]
+    },
+    {
+      "id": "cap-human-handoff",
+      "name": "Human approval and handoff state machinery",
+      "problem": "Sensitive operations may need approval hours later; chat text alone is not a durable control plane.",
+      "design_invariant": "Approval state must be serialized, resumable, attributable, and bound to the exact action artifact being approved.",
+      "evaluation_questions": [
+        "Does the same run resume after approval or does a new run start?",
+        "Can the approver inspect the exact diff/action/cost?",
+        "Are timeouts, rejections, and escalation paths explicit?"
+      ]
+    },
+    {
+      "id": "cap-observability-eval",
+      "name": "Telemetry, traces, and operational evaluation",
+      "problem": "Token logs alone cannot explain multi-step agent behavior, regression causes, tool failures, recovery loops, or quality drift.",
+      "design_invariant": "Capture versioned traces across model calls, tool calls, state transitions, verifier outputs, artifacts, and evaluator results with stable schemas and replayable references.",
+      "evaluation_questions": [
+        "Can a production failure become an offline regression case in one step?",
+        "Are model, prompt, tool, verifier, and environment versions attached?",
+        "Can cost and latency be attributed by phase rather than only final answer?"
+      ]
+    },
+    {
+      "id": "cap-cost-budget-enforcement",
+      "name": "Cost, budget, and rate enforcement",
+      "problem": "Agent retries, subagents, compaction, and recovery loops amplify spend without necessarily improving task success.",
+      "design_invariant": "Budgets are enforced at control points before provider spend occurs, while task-level accounting separately measures whether spend was useful.",
+      "evaluation_questions": [
+        "Can a runaway subagent exhaust shared provider quota?",
+        "Are input/output/cached/reasoning tokens and tool time separated?",
+        "Is cost per successful task measured, not just cost per call?"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "id": "tool-temporal",
+      "name": "Temporal",
+      "url": "https://docs.temporal.io/durable-execution",
+      "capability_ids": ["cap-durable-execution-recovery", "cap-externalized-state-context", "cap-human-handoff"],
+      "open_source": true,
+      "deployment_model": "self-hosted service or managed cloud plus application SDKs",
+      "role": "Event-sourced durable workflow execution: workflow state is rebuilt from event history and side effects are isolated in activities.",
+      "production_relevance": "Reference architecture for long-running agent tasks that must survive crashes, retries, human waits, and worker redeployments.",
+      "cautions": [
+        "Replay only protects operations inside the workflow/activity boundary.",
+        "Non-idempotent external effects require explicit idempotency/compensation design.",
+        "Workflow versioning and deterministic replay become operational constraints."
+      ],
+      "evidence": [
+        {
+          "url": "https://docs.temporal.io/durable-execution",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation explains event history, replay, retries, activity boundaries, transient/permanent failures, and negative results."
+        }
+      ]
+    },
+    {
+      "id": "tool-restate",
+      "name": "Restate",
+      "url": "https://docs.restate.dev/foundations/key-concepts",
+      "open_source": true,
+      "deployment_model": "single-binary or clustered control plane plus application SDKs; optional cloud service",
+      "capability_ids": ["cap-durable-execution-recovery", "cap-externalized-state-context", "cap-human-handoff", "cap-cost-budget-enforcement"],
+      "role": "Journaled durable execution with exactly-once invocation semantics at the orchestration layer, keyed stateful objects, external-event awakeables, and flow control.",
+      "production_relevance": "Useful comparison point for agent runtimes that need persistent sessions, human waits, exactly-once side-effect discipline, and concurrency caps for expensive model work.",
+      "cautions": [
+        "Exactly-once is an orchestration guarantee; downstream systems still need idempotent semantics.",
+        "State placement in the control plane versus application databases must be deliberate.",
+        "Concurrency controls cap blast radius but do not measure task quality."
+      ],
+      "evidence": [
+        {
+          "url": "https://docs.restate.dev/foundations/key-concepts",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation describes journaling, exactly-once invocation tracking, Virtual Objects, suspensions, resilient communication, and flow control."
+        }
+      ]
+    },
+    {
+      "id": "tool-langgraph-persistence",
+      "name": "LangGraph persistence and interrupts",
+      "url": "https://docs.langchain.com/oss/python/langgraph/persistence",
+      "open_source": true,
+      "deployment_model": "Python/TypeScript library plus optional platform services",
+      "capability_ids": ["cap-externalized-state-context", "cap-human-handoff", "cap-durable-execution-recovery"],
+      "role": "Graph-state checkpoints, thread-scoped/cross-thread stores, and interrupt/resume primitives for agent workflows.",
+      "production_relevance": "Concrete implementation pattern for session continuity, resumable human approval, and explicit state boundaries in graph-based agents.",
+      "cautions": [
+        "Checkpointing graph state does not automatically make external side effects idempotent.",
+        "Mixing client, provider, and framework conversation stores can duplicate history and token spend.",
+        "Human-in-the-loop correctness depends on binding approval to exact proposed action state."
+      ],
+      "evidence": [
+        {
+          "url": "https://docs.langchain.com/oss/python/langgraph/persistence",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official LangGraph documentation covers persistence, checkpoints, thread state, and stores."
+        },
+        {
+          "url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official LangGraph documentation covers interrupt-and-resume human-in-the-loop mechanics."
+        }
+      ]
+    },
+    {
+      "id": "tool-claude-code-permissions-hooks",
+      "name": "Claude Code permissions and hooks",
+      "url": "https://code.claude.com/docs/en/permissions",
+      "open_source": false,
+      "deployment_model": "commercial coding-agent product surface",
+      "capability_ids": ["cap-permissioning-policy-enforcement", "cap-execution-isolation"],
+      "role": "Reference implementation of tiered tool permissions plus deterministic lifecycle hooks around sessions, turns, and tool calls.",
+      "production_relevance": "Useful public design evidence that authority belongs in the tool broker and that invariants such as tests-before-stop or dangerous-command blocks should be deterministic.",
+      "cautions": [
+        "Product documentation is evidence about Claude Code, not a portable guarantee for other agents.",
+        "Hooks improve enforcement but do not replace sandboxing, secrets hygiene, or network policy.",
+        "Permissions configured interactively must still be auditable in production deployments."
+      ],
+      "evidence": [
+        {
+          "url": "https://code.claude.com/docs/en/permissions",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation describes permission rules and enforcement surfaces."
+        },
+        {
+          "url": "https://code.claude.com/docs/en/hooks",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation describes deterministic hooks around agent lifecycle and tool execution."
+        }
+      ]
+    },
+    {
+      "id": "tool-mcp-security-boundary",
+      "name": "MCP authorization/security controls",
+      "url": "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices",
+      "open_source": true,
+      "deployment_model": "protocol/security guidance implemented by MCP clients and servers",
+      "capability_ids": ["cap-permissioning-policy-enforcement", "cap-execution-isolation"],
+      "role": "Threat model and mitigations for MCP deployments, including confused-deputy attacks, consent, redirect validation, token handling, and per-client authorization.",
+      "production_relevance": "Required reading before exposing enterprise tools or third-party APIs to agents through MCP; treats every server as a privilege boundary.",
+      "cautions": [
+        "MCP transport compatibility does not imply authorization correctness.",
+        "Token passthrough and dynamic client registration can create confused-deputy paths.",
+        "Consent UX must bind user, client, scopes, and redirect destination."
+      ],
+      "evidence": [
+        {
+          "url": "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official MCP security documentation details confused-deputy attack conditions and required mitigations."
+        }
+      ]
+    },
+    {
+      "id": "tool-e2b",
+      "name": "E2B sandboxes",
+      "url": "https://docs.e2b.dev/",
+      "open_source": true,
+      "deployment_model": "cloud sandbox service with open-source runtime components and SDKs",
+      "capability_ids": ["cap-execution-isolation", "cap-externalized-state-context"],
+      "role": "On-demand isolated Linux sandboxes for agent code execution, filesystem/tool use, persistence, pause/resume, and template-controlled environments.",
+      "production_relevance": "Direct answer to where untrusted model-generated code should execute and how agent environments can be made disposable or reproducible.",
+      "cautions": [
+        "A sandbox boundary does not automatically remove secrets, network reach, or supply-chain risk.",
+        "Persistence is useful but conflicts with disposable-by-default evaluation hygiene.",
+        "Cloud execution introduces data-residency and exfiltration policy questions."
+      ],
+      "evidence": [
+        {
+          "url": "https://docs.e2b.dev/",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation describes isolated Linux sandboxes, SDK execution, templates, persistence, and pause/resume."
+        },
+        {
+          "url": "https://github.com/e2b-dev/runtime",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Public runtime repository supports inspection of the sandbox implementation."
+        }
+      ]
+    },
+    {
+      "id": "tool-openhands",
+      "name": "OpenHands",
+      "url": "https://github.com/OpenHands/OpenHands",
+      "open_source": true,
+      "deployment_model": "open-source agent server, SDK, workspace, and local/cloud execution surfaces",
+      "capability_ids": ["cap-execution-isolation", "cap-externalized-state-context", "cap-observability-eval"],
+      "role": "End-to-end open coding-agent system with agent server, conversation/event APIs, workspace/sandbox lifecycle, automation surfaces, and inspectable execution.",
+      "production_relevance": "Primary open reference for studying Devin-class agent operations without pretending to know proprietary internals.",
+      "cautions": [
+        "Evidence about OpenHands is not evidence about proprietary coding agents.",
+        "A complete agent server increases the security and operational surface.",
+        "Sandbox lifecycle and credential injection need independent review before production use."
+      ],
+      "evidence": [
+        {
+          "url": "https://github.com/OpenHands/OpenHands",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Public repository exposes the agent system, runtime, workspace, and operational surfaces for direct inspection."
+        }
+      ]
+    },
+    {
+      "id": "tool-playwright",
+      "name": "Playwright",
+      "url": "https://playwright.dev/docs/intro",
+      "open_source": true,
+      "deployment_model": "browser automation library and test runner",
+      "capability_ids": ["cap-execution-isolation", "cap-observability-eval"],
+      "role": "Programmable browser actuator, trace recorder, test harness, and debugging substrate for web-using agents.",
+      "production_relevance": "Separates deterministic browser control and trace capture from the agent decision loop; essential for reproducible browser-agent evaluation.",
+      "cautions": [
+        "Browser automation is not authorization policy; irreversible actions need a broker and approvals.",
+        "Recorded traces may contain secrets or personal data.",
+        "Visual/browser success does not always prove backend state correctness."
+      ],
+      "evidence": [
+        {
+          "url": "https://playwright.dev/docs/intro",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation describes browser automation, testing, tracing, and debugging capabilities."
+        }
+      ]
+    },
+    {
+      "id": "tool-otel-genai-semconv",
+      "name": "OpenTelemetry GenAI semantic conventions",
+      "url": "https://github.com/open-telemetry/semantic-conventions-genai",
+      "open_source": true,
+      "deployment_model": "vendor-neutral telemetry specification",
+      "capability_ids": ["cap-observability-eval"],
+      "role": "Emerging schema for GenAI spans, events, metrics, model/provider attributes, agent/tool/guardrail/evaluator telemetry, token counts, and errors.",
+      "production_relevance": "A vendor-neutral instrumentation target that reduces lock-in and makes cross-system agent traces comparable.",
+      "cautions": [
+        "The GenAI conventions are still evolving; hide them behind an internal telemetry interface.",
+        "Instrumentation schemas do not themselves create useful evals or privacy controls.",
+        "Provider-reported token counts may differ across endpoints."
+      ],
+      "evidence": [
+        {
+          "url": "https://github.com/open-telemetry/semantic-conventions-genai",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Public OpenTelemetry repository hosts the GenAI semantic-convention work after migration from the main documentation tree."
+        }
+      ]
+    },
+    {
+      "id": "tool-openinference",
+      "name": "OpenInference",
+      "url": "https://github.com/Arize-ai/openinference",
+      "open_source": true,
+      "deployment_model": "OpenTelemetry-compatible instrumentation packages",
+      "capability_ids": ["cap-observability-eval"],
+      "role": "Practical OTel-compatible tracing instrumentation for LLM applications, agents, retrieval, tools, and evaluation metadata.",
+      "production_relevance": "A working implementation path for capturing agent traces while semantic conventions mature.",
+      "cautions": [
+        "Instrumentation coverage varies by framework and provider.",
+        "Trace capture can leak sensitive prompts, tool outputs, or user data unless redaction is designed.",
+        "A trace backend is not itself an evaluation methodology."
+      ],
+      "evidence": [
+        {
+          "url": "https://github.com/Arize-ai/openinference",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Public repository documents OpenInference packages and their OpenTelemetry-compatible tracing role."
+        }
+      ]
+    },
+    {
+      "id": "tool-langfuse",
+      "name": "Langfuse token and cost tracking",
+      "url": "https://langfuse.com/docs/observability/features/token-and-cost-tracking",
+      "open_source": true,
+      "deployment_model": "self-hosted or managed observability platform",
+      "capability_ids": ["cap-observability-eval", "cap-cost-budget-enforcement"],
+      "role": "LLM/agent observability with traces, token usage, cost breakdowns, scores, datasets, and evaluation workflows.",
+      "production_relevance": "Makes retry amplification, cached/input/output token mix, per-user/per-feature cost, and production-to-offline-eval loops inspectable.",
+      "cautions": [
+        "Cost measurement is not budget enforcement.",
+        "Gateway plus application instrumentation can double-count usage.",
+        "Final-answer cost hides recovery-loop cost unless phases/spans are structured."
+      ],
+      "evidence": [
+        {
+          "url": "https://langfuse.com/docs/observability/features/token-and-cost-tracking",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation describes token and cost tracking dimensions and usage accounting."
+        }
+      ]
+    },
+    {
+      "id": "tool-litellm",
+      "name": "LiteLLM budgets and rate limits",
+      "url": "https://docs.litellm.ai/docs/proxy/budgets",
+      "open_source": true,
+      "deployment_model": "self-hosted LLM gateway/proxy plus SDK",
+      "capability_ids": ["cap-cost-budget-enforcement", "cap-permissioning-policy-enforcement"],
+      "role": "Gateway-level model routing with dollar budgets and token/request rate limits scoped by key, user, team, customer, or agent session.",
+      "production_relevance": "Provides a control point to cap blast radius when multiple agents share provider accounts or keys.",
+      "cautions": [
+        "Budget caps do not indicate whether spend was productive.",
+        "A gateway sees provider traffic but may miss application-internal retries or tool costs unless integrated.",
+        "Policy enforcement depends on all traffic actually passing through the gateway."
+      ],
+      "evidence": [
+        {
+          "url": "https://docs.litellm.ai/docs/proxy/budgets",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation describes budget scopes and enforcement behavior."
+        },
+        {
+          "url": "https://docs.litellm.ai/docs/proxy/rate_limits",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official documentation describes token/request rate-limit controls."
+        }
+      ]
+    },
+    {
+      "id": "tool-inspect-ai",
+      "name": "Inspect AI",
+      "url": "https://github.com/UKGovernmentBEIS/inspect_ai",
+      "open_source": true,
+      "deployment_model": "Python evaluation framework",
+      "capability_ids": ["cap-observability-eval", "cap-execution-isolation"],
+      "role": "Agent-aware evaluation framework with task definitions, sandboxed execution, scoring, tool-use support, transcripts, and analysis artifacts.",
+      "production_relevance": "Reference path for converting operational agent behavior into repeatable offline evaluations instead of anecdotal prompt testing.",
+      "cautions": [
+        "Sandboxed eval execution is not the same thing as production authorization.",
+        "Eval scores are conditioned on solver, tools, environment, model version, and scorer design.",
+        "Private eval data and secrets require separate handling."
+      ],
+      "evidence": [
+        {
+          "url": "https://github.com/UKGovernmentBEIS/inspect_ai",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Public repository documents the evaluation framework, tasks, solvers, scorers, sandboxes, and transcripts."
+        }
+      ]
+    }
+  ]
+}

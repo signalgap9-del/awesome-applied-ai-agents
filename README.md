@@ -4,8 +4,17 @@ A working map of the applied AI agent engineering stack: harnesses, tool use, po
 
 This is not a dump of every paper in the field. Each entry is here because it is either **foundational** (the ideas everything else inherits from), **operationally essential** (the tools you actually build production agents with), or **recent and load-bearing** (2024+ work that changes how the stack is built). Maintained as I read, run, and break things.
 
+## Applied AI Engineering Observatory
+
+The README remains the curated stack map. Alongside it, the **Applied AI Engineering Observatory** is the repository's structured knowledge layer: evidence-backed domain maps, oracle/verifier analysis, implementation primitives, and machine-readable JSON for humans and AI agents.
+
+- Start here: [Applied AI Engineering Observatory](docs/applied-ai-engineering-observatory.md)
+- Initial domain maps: [Electrical CAD / PCB engineering](docs/domain-maps/electrical-cad.md), [Quantum computing](docs/domain-maps/quantum-computing.md), [Robotics simulation](docs/domain-maps/robotics-simulation.md)
+- Machine-readable layer: [data/schema.md](data/schema.md), [data/domains.json](data/domains.json), [data/oracles.json](data/oracles.json), [data/agent_operations_tools.json](data/agent_operations_tools.json)
+
 ## Contents
 
+- [Applied AI Engineering Observatory](#applied-ai-engineering-observatory)
 - [Agent Harnesses & Architectures](#agent-harnesses--architectures)
 - [Tool Use & Model Context Protocol (MCP)](#tool-use--model-context-protocol-mcp)
 - [Post-Training: SFT & Parameter-Efficient Fine-Tuning](#post-training-sft--parameter-efficient-fine-tuning)
