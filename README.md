@@ -11,12 +11,16 @@ This is not a dump of every paper in the field. Each entry is here because it is
 - [Post-Training: SFT & Parameter-Efficient Fine-Tuning](#post-training-sft--parameter-efficient-fine-tuning)
 - [RL & RLVR for Agents](#rl--rlvr-for-agents)
 - [Evaluation & Benchmarks](#evaluation--benchmarks)
+- [RL Environments, SWE Data Engines & Human-Data Operations](#rl-environments-swe-data-engines--human-data-operations)
+- [Physical, Scientific & Engineering Oracles](#physical-scientific--engineering-oracles)
 - [Inference & Serving](#inference--serving)
 - [Retrieval, Memory & Context](#retrieval-memory--context)
 - [Training Strategy: Data, Scaling & Hyperparameters](#training-strategy-data-scaling--hyperparameters)
 - [Python for Scientific & Engineering AI](#python-for-scientific--engineering-ai)
 - [Rust for AI Infrastructure](#rust-for-ai-infrastructure)
+- [Product-Grade Agent Operations](#product-grade-agent-operations)
 - [Production & Observability](#production--observability)
+- [Reading the Frontier: Post-Training, Agentic RL & Inference Roles](#reading-the-frontier-post-training-agentic-rl--inference-roles)
 
 ---
 
@@ -130,6 +134,70 @@ If you do not own your evals, you do not know what you shipped. Golden datasets,
 - [promptfoo/promptfoo](https://github.com/promptfoo/promptfoo) — practical LLM regression testing in CI.
 - [confident-ai/deepeval](https://github.com/confident-ai/deepeval) — pytest-style LLM evaluation.
 
+## RL Environments, SWE Data Engines & Human-Data Operations
+
+Once RLVR works, the bottleneck moves upstream: who builds the environments, and how good are they? The modern data engine is not a labeling operation — it is executable environments + verifiers + trajectory capture + reward design + measured training lift. The clearest public specs of this work are the job posts of the companies industrializing it; read them as primary documentation of how frontier training data is actually made.
+
+**Open SWE environment machinery**
+
+The open pipeline to study, in order: SWE-bench made coding agents *measurable*, SWE-Gym made them *trainable*, SWE-smith made training data *manufacturable*. Every other domain's data engine is some replay of this sequence.
+
+- [SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench) — the anchor benchmark: real GitHub issues with test-based verification. The harness lives in [Evaluation & Benchmarks](#evaluation--benchmarks); here it matters as the task/verifier format everything downstream inherits.
+- [SWE-Gym/SWE-Gym](https://github.com/SWE-Gym/SWE-Gym) — the first environment for *training* SWE agents: 2.4K executable tasks across 11 Python repos with test verification, used for both rejection-sampling SFT and training verifiers for best-of-n inference scaling. What to verify before use: the repo itself warns of a git shortcut in the environments (cf. SWE-bench #465) that enables reward hacking — apply the cleanup script before trusting any reward computed in it.
+- [SWE-bench/SWE-smith](https://github.com/SWE-bench/SWE-smith) — scaling data generation for SWE agents: synthesize executable training environments and tasks at volume instead of waiting for real repos to accumulate issues. The answer to "what do we do when we run out of natural data."
+
+**Data engines & expert operations**
+
+- [Scale AI — Staff Software Engineer, RL Environments](https://scale.com/careers/4729820005) — the canonical job spec for this discipline: sandboxed execution, environment packaging/versioning, rollout orchestration, trajectory capture, verifier frameworks, and "a grader that has to be correct even when the agent is creative about breaking it." Note the bar: graders that hold up under adversarial optimization, at throughput measured in millions of rollouts.
+- [Outlier — Terminal-Bench experts](https://outlier.ai/experts/tbench) — the human side of benchmark co-evolution: domain experts author terminal tasks *and* the automated verifiers that grade them, then close loopholes as agents learn to exploit them. The task spread (coding, ML, security, systems, hardware, sciences) shows where terminal-use data demand actually is.
+- [Surge AI — careers](https://surgehq.ai/careers) and [agentic coding RL environments](https://surgehq.ai/swe) — career SWEs design tasks from real production work, write tests/rubrics/success criteria, and red-team model outputs; frontier labs train directly on the result. Evidence that environment quality is bottlenecked by engineering judgment, not volume.
+- [Mercor — software engineering experts](https://www.mercor.com/experts/software-engineers/) — expert-marketplace model for the same work. Note: the site blocks non-browser clients (403), so verify contents in a browser.
+- [Turing — Frontier Research Lab jobs](https://labs.turing.com/jobs) — the roles make the business model explicit: own datasets/RL environments/evals end-to-end for frontier labs, and *prove measurable lift with in-house fine-tuning experiments* before delivery. "Measurable lift" is what separates a data engine from a labeling shop.
+
+## Physical, Scientific & Engineering Oracles
+
+RLVR generalizes to any domain with a machine-checkable oracle — but oracle strength varies by domain, and reward design must match it. Software and digital electronics have binary oracles: tests pass, equivalence holds, timing closes. Physical domains almost never do: correctness is a tolerance band, a benchmark case, or agreement with a second solver. Two rules before designing rewards here: know which kind of oracle your domain has, and remember that a simulator is itself a model — its own verification and validation status bounds every reward computed inside it.
+
+**CFD & multiphysics**
+
+- [OpenFOAM — Verification & Validation cases](https://doc.openfoam.com/2606/examples/verification-validation/) — what verification looks like without binary oracles: canonical cases (laminar/turbulent flow, heat transfer, combustion, chemistry) compared against reference datasets. The template for CFD-as-oracle.
+- [FEniCS documentation](https://fenicsproject.org/documentation/) — finite-element PDE solving scriptable from Python; the standard substrate for verification via manufactured solutions, where you construct the exact answer and check convergence against it.
+- [preCICE tutorials](https://precice.org/tutorials/overview/) — coupling independent solvers into one multiphysics simulation. The oracle subtlety: each participant solver carries its own error model, so coupled-system validation composes rather than reduces to one check.
+
+**Chip design & hardware verification**
+
+- [OpenROAD flow scripts](https://openroad-flow-scripts.readthedocs.io/en/latest/mainREADME.html) — open RTL-to-GDS digital implementation flow. Near-binary oracles: DRC/LVS clean, timing constraints met — the closest hardware analogue to a passing test suite, and the reason digital design is the most RLVR-ready hardware domain.
+- [cocotb](https://www.cocotb.org/) — coroutine-based cosimulation testbenches for Verilog/VHDL written in Python. Effectively pytest for hardware; what makes hardware verification accessible to software-style agent loops.
+- [Open analog flow (opencircuitdesign.com)](https://www.opencircuitdesign.com/analog_flow/) — open analog/mixed-signal design flow. The contrast case: analog specs are continuous and corner-dependent, so "passing" is a multi-objective tolerance problem, not a bit.
+
+**Robotics**
+
+- [Isaac Lab](https://docs.nvidia.com/isaaclab/isaac-lab) — GPU-accelerated robot learning framework: batteries-included manipulation/locomotion environments, domain randomization, thousands of parallel env instances. The default substrate for robot RL at meaningful throughput.
+- [Isaac Lab — benchmarking tools](https://docs.nvidia.com/isaaclab/developer-tools/benchmarking/run-benchmarks) — standardized throughput measurement (environment-step FPS, training throughput, startup latency) with provenance capture. Note what this does *not* measure: physics fidelity. Sim throughput is engineering; sim-to-real fidelity is a separate validation problem — do not let a fast, wrong simulator mint rewards.
+
+**Power systems**
+
+- [pandapower](https://pandapower.readthedocs.io/en/stable/) — power-flow and grid analysis in Python/pandas; the pragmatic default for power-systems tooling.
+- [power-grid-model — model validation](https://power-grid-model.readthedocs.io/en/latest/user_manual/model-validation.html) — the exemplar of cross-solver validation: component-level minimal test cases validated against pandapower and Vision within explicit tolerances (±10⁻⁵), with modeling differences documented rather than hidden. Read this before designing numerical rewards in any continuous domain.
+
+**Molecular dynamics & chemistry**
+
+- [OpenMM — testing & validation](https://docs.openmm.org/latest/userguide/library/07_testing_validation.html) — how a production molecular-dynamics library validates itself; the reference for what MD correctness claims are actually made of.
+- [LAMMPS manual](https://docs.lammps.org/Manual.html) — the standard classical MD engine; the manual doubles as the specification of what a molecular oracle can and cannot compute.
+- [ASE — LAMMPS calculator](https://docs.ase-lib.org/ase/calculators/lammps.html) — the Atomic Simulation Environment driving LAMMPS from Python: how an MD engine becomes a scriptable, agent-invokable environment with programmatic readback of energies/forces.
+
+**Lab automation & biology**
+
+- [Opentrons — simulate your protocol](https://docs.opentrons.com/python-api/reference/execute-simulate/) — simulate liquid-handling protocols without hardware: a zero-cost oracle layer that catches protocol errors before they cost reagents. The pattern to copy: cheap simulation in front of expensive reality.
+- [PyLabRobot — logging & validation](https://docs.pylabrobot.org/stable/user_guide/machine-agnostic-features/logging-and-validation/validation.html) — machine-agnostic lab automation with explicit validation semantics; useful contrast in how validation is framed when the oracle is a physical robot.
+
+**CAD & manufacturing**
+
+- [build123d](https://build123d.readthedocs.io/en/latest/) — code-first CAD in Python. Geometry as code means designs are diffable, testable, and generatable by agents — the prerequisite for any CAD oracle.
+- [OpenCascade — STEPControl_Reader](https://dev.opencascade.org/doc/refman/html/class_s_t_e_p_control___reader.html) — reading STEP, the exchange standard for CAD geometry. Interoperability is the oracle question here: does the solid survive the round trip?
+- [FreeCAD — CAM Workbench](https://wiki.freecad.org/CAM_Workbench) — open toolpath generation; the bridge from geometry to machine instructions.
+- [CAMotics](https://camotics.org/) — G-code simulation before cutting: verifies toolpaths against the stock/material model so crashes happen in software. Another instance of the cheap-simulation-in-front-of-expensive-reality pattern.
+
 ## Inference & Serving
 
 **Papers**
@@ -208,6 +276,56 @@ Why Rust keeps showing up in agent infrastructure: single-binary distribution fo
 - [qdrant/qdrant](https://github.com/qdrant/qdrant) — vector database in Rust; the retrieval backing store behind a lot of production RAG.
 - [tokio-rs/tokio](https://github.com/tokio-rs/tokio) — the async runtime; relevant because agent tool execution is an orchestration-of-IO problem.
 
+## Product-Grade Agent Operations
+
+Model quality is only one component of a useful agent. The product is the operating layer around it: what enters the context window, what state is written outside the transcript, whether execution survives a crash, which actions require approval, what is recorded for audit, how much a task costs, how failure is recovered, and when a human takes over. This is how to study the systems engineering behind Devin-class agents without pretending to know proprietary internals: open harnesses, official product documentation, and published engineering postmortems are evidence; guesses are not.
+
+The architectural invariant is externalization. Transcripts are expendable working memory; plans, artifacts, approvals, tool effects, and budgets belong in durable stores with schemas and ownership. Once state is external, context can be compacted, workers can restart, subagents can run in parallel, and a human can inspect or resume the task.
+
+**Context, memory & session continuity**
+
+- [Anthropic — Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) — the clearest public mental model: context is a finite resource with diminishing returns; optimize for the smallest high-signal token set. Covers compaction, structured note-taking, and subagent isolation as distinct levers, not synonyms.
+- [LangChain — How agents can use filesystems for context engineering](https://www.langchain.com/blog/how-agents-can-use-filesystems-for-context-engineering) — the concrete external-memory pattern: write large tool outputs, plans, and subagent artifacts to files, then grep/read only the needed slices. A filesystem is not memory by default; write discipline and schemas make it one.
+- [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence) and [OpenAI Agents SDK sessions](https://openai.github.io/openai-agents-python/sessions/) — two concrete continuity designs: thread checkpoints versus cross-thread stores in LangGraph; client-managed sessions versus provider-managed conversation state in OpenAI. Pick one canonical layer; mixing them without reconciliation duplicates history and token spend.
+- [Claude Code memory](https://code.claude.com/docs/en/memory) — file-backed project/user memory (`CLAUDE.md`/`AGENTS.md` plus auto memory). Important boundary: memory is context, not enforcement; deterministic rules belong in hooks/permissions, not in instructions the model may overlook.
+
+**Durable execution & failure recovery**
+
+- [Temporal — Durable Execution](https://docs.temporal.io/durable-execution) and [workflow replay](https://docs.temporal.io/workflows) — event-sourced recovery: completed steps enter an Event History, replay rebuilds state, and side effects belong in activities. The test for an agent runtime is simple: if a model call, shell command, browser action, or deployment is outside the recorded boundary, replay cannot protect it; if it is not idempotent, retries can duplicate it.
+- [Restate — key concepts](https://docs.restate.dev/foundations/key-concepts) and [external events](https://docs.restate.dev/develop/ts/external-events) — journaled execution with exactly-once invocation semantics at the orchestration layer, keyed Virtual Objects for stateful entities such as sessions/agents, and awakeables/signals that survive restarts. The last primitive matters when "wait for human approval" means hours, not a synchronous HTTP request.
+
+**Permissions, hooks & execution isolation**
+
+- [Claude Code permissions](https://code.claude.com/docs/en/permissions) — tiered allow/ask/deny rules evaluated outside the model. The important design point is not Claude-specific: authority must live in the tool broker, because prompts and memory are advisory.
+- [Claude Code hooks](https://code.claude.com/docs/en/hooks) — deterministic lifecycle hooks around sessions, turns, and tool calls. Use hooks for invariants the agent must not be trusted to remember: run tests before stop, block dangerous commands, and write audit records.
+- [MCP security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices) — confused-deputy and token-passthrough failure modes. Treat every MCP server as a privilege boundary with its own authorization semantics, not as a neutral pipe for tools.
+- [e2b-dev/runtime](https://github.com/e2b-dev/runtime) and [E2B docs](https://docs.e2b.dev/) — agent execution infrastructure: one Firecracker microVM per sandbox, fast startup from snapshots, and pause/resume persistence for filesystem and memory. Read it as an answer to "where does untrusted model-generated code run?"
+- [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) and [OpenHands/software-agent-sdk](https://github.com/OpenHands/software-agent-sdk) — an open end-to-end system for studying Devin-class coding-agent operations: agent server, conversation/event APIs, workspace/sandbox lifecycle, automation surfaces, and local/cloud execution. Evidence about OpenHands, not about Devin's internals — that distinction is the method.
+- [browser-use/browser-use](https://github.com/browser-use/browser-use) and [Playwright](https://playwright.dev/docs/intro) — split the browser problem correctly: browser-use is the open agent decision loop; Playwright/CDP is the programmable actuator, trace recorder, and debugging substrate. Production browser agents need both layers and a permission model in front of irreversible actions.
+
+**Subagents, parallelism & human handoff**
+
+- [Anthropic — How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system) — the best public production postmortem in this area: orchestrator-worker design, persistent plan memory, evaluation methodology, deployment/reliability failures, and the cost math. In their internal eval the multi-agent system outperformed single-agent Opus 4 by 90.2% on breadth-first research, while multi-agent systems used roughly 15× the tokens of chat; parallelism is purchased with tokens, and tightly coupled coding work often does not parallelize cleanly.
+- [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) and [OpenAI Agents SDK handoffs](https://openai.github.io/openai-agents-python/handoffs/) — two delegation-boundary designs: isolated context/tool access versus explicit control transfer with input filters. The design question is the same in both: what state crosses the boundary, and what remains local to the worker? Context hygiene is the reliable win; parallel speedup is secondary and still metered.
+- [OpenAI Agents SDK human-in-the-loop](https://openai.github.io/openai-agents-python/human_in_the_loop/) and [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) — two implementations of the same necessary primitive: pause before sensitive tools, serialize state, collect a human decision, and resume the same run rather than starting a new one. Human handoff is state machinery, not a chat message.
+
+**Traces, cost & operational evals**
+
+- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) and [Arize OpenInference](https://github.com/Arize-ai/openinference) — the emerging vendor-neutral schema and a working OTel-compatible implementation covering agents, tools, guardrails, evaluators, token counts, and latency. OTel GenAI is still marked development; hide either schema behind your internal telemetry interface.
+- [Langfuse token and cost tracking](https://langfuse.com/docs/observability/features/token-and-cost-tracking) — usage/cost broken down by token type, model, user, and feature. Instrument phases and retries explicitly; otherwise a "cheap" final answer hides expensive recovery loops, and gateway plus application reporting can double-count the same call.
+- [LiteLLM budgets](https://docs.litellm.ai/docs/proxy/budgets) and [rate limits](https://docs.litellm.ai/docs/proxy/rate_limits) — enforcement rather than measurement: dollar budgets scoped by key, user, team, customer, or agent session, plus token/request rate limits. Put cost policy at a gateway/control point when multiple agents share provider keys; it caps blast radius, but does not tell you whether the task spent tokens well.
+- [LangSmith observability](https://docs.langchain.com/langsmith/observability) and [evaluation](https://docs.langchain.com/langsmith/evaluation) — not the only implementation, but the clearest documented loop from production trace → dataset example → offline regression experiment → online evaluator. The vendor matters less than the loop.
+
+**Research roadmap: artifacts worth building**
+
+These are deliberately small enough to build, but hard enough to expose real systems issues.
+
+- `agent-ci` — a CI runner for golden agent tasks: fixed environments, seeded inputs, versioned prompts/tools/models, stored traces, and gates on task success plus cost/latency budgets. Treat behavior regression like compiler regression, not anecdote.
+- `durable-task-ledger` — append-only events for plan/step/approval/tool-effect/artifact plus materialized task state. Chaos-test it by killing workers mid-tool-call; prove no duplicate side effects, lost approvals, or impossible states.
+- `subagent-orchestrator-bench` — compare sequential, parallel, and hybrid execution on research/coding tasks; measure wall-clock speedup, unique coverage, duplicate work, merge conflicts, token amplification, and failure containment.
+- `context-compaction-evaluator` — long-horizon tasks with planted constraints, decisions, and dependencies; compare raw transcripts, summarization, filesystem notes, and memory stores across forced restarts. Score recall, contradiction, task completion, and token cost.
+- `cost-latency-regression-harness` — per-phase budgets for input/output/cached tokens, tool time, retry amplification, queueing, and end-to-end p50/p95. A passing agent that doubles cost because a compaction heuristic changed is a regression.
+
 ## Production & Observability
 
 - [langfuse/langfuse](https://github.com/langfuse/langfuse) — LLM observability: traces, cost, eval scoring in production.
@@ -215,6 +333,18 @@ Why Rust keeps showing up in agent infrastructure: single-binary distribution fo
 - [comet-ml/opik](https://github.com/comet-ml/opik) — agent/LLM evaluation and tracing platform.
 - [open-telemetry/opentelemetry-python-contrib](https://github.com/open-telemetry/opentelemetry-python-contrib) — incl. GenAI semantic conventions; the vendor-neutral instrumentation path.
 - [guardrails-ai/guardrails](https://github.com/guardrails-ai/guardrails) — output validation/repair at the boundary.
+
+## Reading the Frontier: Post-Training, Agentic RL & Inference Roles
+
+Careers pages are primary sources. What frontier labs hire for is the ground truth of what the production stack actually is — more current than any paper, because the org chart has to ship. The pattern to look for is the closed loop: environments, verifiers/rewards, data flywheels, distributed training, inference/serving, evaluation. A staff-level engineer understands every link, because the loop only moves as fast as its slowest one. These pages are where you watch that loop evolve.
+
+- [Prime Intellect — careers](https://www.primeintellect.ai/careers) — the clearest public example: open roles tile the entire loop almost one-to-one (distributed training, RL, RL infrastructure, inference, data & evaluation, plus agentic-RL applied researchers and a sandbox platform team). One page that teaches you how an open-weights post-training operation is structured.
+- [Mistral AI — careers](https://jobs.ashbyhq.com/mistral.ai) — Europe's open-weight frontier lab; worth tracking for how a smaller lab staffs the same loop with fewer people. The board is JS-rendered (Ashby), so read it in a browser.
+- [DeepSeek — talent](https://talent.deepseek.com/) — sparse and JS-gated, but read it alongside their open engineering output (MLA, GRPO, DualPipe/DeepEP-class infrastructure papers): the evidence that a small team with deep infrastructure fluency can define the frontier. What to verify in any such team: whether they own their training/inference stack or rent it.
+- [Moonshot AI / Kimi — careers](https://careers.kimi.ai/social) — the Kimi line is one of the strongest public demonstrations of agentic RL at scale; the hiring board shows which capabilities they consider scarce enough to buy.
+- [Alibaba Qwen — example research role](https://careers-tongyi.alibaba.com/off-campus/position-detail?positionId=7000033602) — a single Token Foundry role spec that spans multimodal pre-training (data curation, mixture ratios, scaling-law prediction), post-training (SFT/RLHF iteration, capability evals), and agentic RL (RL for reasoning and task execution, multimodal test-time scaling). The closed loop expressed as one job description — in Chinese; translate it, the structure is the point.
+- [ByteDance Seed — careers](https://seed.bytedance.com/en/career) — roles across LLM research, pre-training infrastructure, training performance & core kernels, and alignment/preparedness. Note the kernel-level performance roles: at frontier scale, training efficiency is a research problem, not an ops one.
+- [Zhipu / Z.ai — join us](https://www.zhipuai.cn/en/joinus) — the GLM-series lab; even their campus R&D postings center on developing and optimizing RL training frameworks. A signal of where the marginal hire goes across the whole industry.
 
 ---
 
