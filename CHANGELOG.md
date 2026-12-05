@@ -14,6 +14,49 @@ evidence motivated the change, not just what text moved.
 
 ### Added
 
+- Defensive cybersecurity and reverse-engineering verification as a seeded
+  domain (`dom-cybersecurity-defense`), including a strict defensive scope
+  boundary, a human-readable domain map, four concrete oracle records, and
+  evidence-backed tools/benchmarks covering OSS-Fuzz fix verification,
+  PatchEval-Verified, CyberGym-E2E, AutoPatchBench, Ghidra, angr, and
+  LLM4Decompile behavioral re-executability. Numerical benchmark outcomes
+  remain project/author-reported unless independently replicated.
+- Oracle types for executable test validation
+  (`otype-executable-test-validation`) and differential security validation
+  (`otype-differential-security-validation`).
+- Mechanical CAD and manufacturing geometry as an explicitly sparse roadmap
+  domain (`dom-mechanical-cad`); it is not yet represented as seeded coverage.
+- Harbor and NVIDIA NeMo Gym as representative agent-operations tools for
+  containerized evaluation, rollout generation, environment/verifier
+  infrastructure, and execution isolation.
+
+### Changed
+
+- README repositioned as a treasure map/knowledge commons for applied AI
+  engineers rather than a company- or career-intelligence dashboard.
+- RL environment coverage now foregrounds current public infrastructure —
+  NeMo Gym, Prime Intellect Verifiers, OpenEnv, Harbor, and the OpenHands
+  SDK/Agent Server — while SWE-bench, SWE-Gym, and SWE-smith are retained only
+  as concise historical lineage and verifier-design context.
+- Post-training, inference, and local-model coverage now includes verified
+  current artifacts such as torchtitan/TitanRL, Unsloth, Hermes 4, NeMo RL,
+  NVIDIA Dynamo, and Ollama, with explicit maintenance caveats for torchtune,
+  torchforge, and archived Atropos.
+- OpenHands operations coverage updated to the current Agent Canvas +
+  software-agent-sdk architecture.
+- Machine-readable records now contain 4 seeded domains, 9 sparse roadmap
+  domains, 10 oracle types, 21 concrete oracles, 7 agent-operations
+  capabilities, and 15 representative operations tools.
+
+### Removed
+
+- The README careers/hiring-intelligence section and associated
+  careers/expert-marketplace links for Scale AI, Outlier, Surge AI, Mercor,
+  and Turing. Job posts and talent-market signals are no longer treated as
+  primary evidence for the public Atlas.
+
+### Added infrastructure (previous unreleased seed)
+
 - Repository infrastructure for the observatory knowledge layer:
   - `LICENSE` — Apache License 2.0, verbatim text.
   - `CITATION.cff` — citation metadata (cff-version 1.2.0).

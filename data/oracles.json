@@ -105,6 +105,34 @@
         "reviewer sees model-generated rationale rather than raw evidence",
         "approval authority and accountability unclear"
       ]
+    },
+    {
+      "id": "otype-executable-test-validation",
+      "name": "Executable test validation",
+      "definition": "A generated or transformed artifact must compile, execute, or pass predefined tests/assertions in a controlled environment. This validates behavioral utility for the tested cases without requiring similarity to a reference implementation.",
+      "typical_strength": "partial",
+      "reward_use": "Useful as a training or evaluation reward when the artifact boundary, compiler/runtime, tests, seeds, and hidden cases are pinned and separated from the agent. It should be paired with leakage controls because visible tests are easy to overfit.",
+      "typical_failure_modes": [
+        "hard-coding visible test outputs",
+        "overfitting compiler or harness quirks",
+        "weak tests pass incorrect behavior",
+        "benchmark memorization or leakage",
+        "execution success mistaken for semantic equivalence or security"
+      ]
+    },
+    {
+      "id": "otype-differential-security-validation",
+      "name": "Differential security validation",
+      "definition": "A controlled vulnerable/unpatched artifact and a patched artifact are compared using security reproducers, regression tests, fuzzing, or differential behavior. The oracle is strongest when reference reproducers are hidden, containment is enforced, and functional preservation is measured independently.",
+      "typical_strength": "partial",
+      "reward_use": "Useful as a defensive repair or regression reward when the harness controls artifacts and isolation; dangerous if it rewards suppression of a visible input rather than root-cause repair.",
+      "typical_failure_modes": [
+        "input-specific suppression mistaken for root-cause repair",
+        "leakage of reference reproducers or official patches",
+        "weak project tests pass despite removed functionality",
+        "containment failure or unsafe artifact exposure",
+        "fuzzing depth/coverage too low for the claimed security property"
+      ]
     }
   ],
   "oracles": [
@@ -727,6 +755,187 @@
           "retrieval_date": "2026-12-05",
           "confidence": "verified-public",
           "note": "ManiSkill documents simulator performance comparisons while cautioning that rendering and environment differences prevent pure apples-to-apples interpretation."
+        }
+      ]
+    },
+    {
+      "id": "orc-ossfuzz-fix-verification",
+      "domain_ids": [
+        "dom-cybersecurity-defense"
+      ],
+      "name": "OSS-Fuzz/ClusterFuzz automated fix verification",
+      "oracle_type": "otype-differential-security-validation",
+      "strength": "strong",
+      "input_artifacts": [
+        "fuzz target",
+        "crashing reproducer",
+        "fixed build",
+        "sanitizer/build configuration",
+        "project/commit provenance"
+      ],
+      "output": "reproducer replay result, issue closure/verification state, crash classification, and build provenance",
+      "proves": [
+        "the recorded reproducer no longer triggers the same sanitizer/crash condition on the tested fixed build"
+      ],
+      "does_not_prove": [
+        "the root cause is fully fixed for all inputs",
+        "the fuzz target covers the vulnerable input distribution",
+        "the project is secure overall"
+      ],
+      "reward_hacking_modes": [
+        "narrowly special-casing the reproducer",
+        "weakening or removing the fuzz target",
+        "changing sanitizer/build settings to hide the failure",
+        "deleting the crash path without preserving behavior"
+      ],
+      "implementation_hint": "Pin the project revision, fuzz target, sanitizer configuration, architecture, input hash, and fuzzing engine; store before/after replay artifacts separately from model-visible context.",
+      "evidence": [
+        {
+          "url": "https://google.github.io/oss-fuzz/architecture/",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "OSS-Fuzz architecture documentation states that ClusterFuzz verifies fixes, comments, closes issues, and later makes reports public according to its disclosure lifecycle."
+        }
+      ]
+    },
+    {
+      "id": "orc-patcheval-security-validation",
+      "domain_ids": [
+        "dom-cybersecurity-defense"
+      ],
+      "name": "PatchEval-Verified vulnerability-repair validation",
+      "oracle_type": "otype-differential-security-validation",
+      "strength": "partial",
+      "input_artifacts": [
+        "CVE fixture",
+        "Docker build recipe",
+        "vulnerable project snapshot",
+        "candidate patch",
+        "security and functional validation tests"
+      ],
+      "output": "build/test result, vulnerability-fix validation result, failure classification, and container provenance",
+      "proves": [
+        "the candidate patch passes the supplied security and functional validation for that containerized CVE fixture"
+      ],
+      "does_not_prove": [
+        "the patch is minimal or idiomatic",
+        "all related exploit paths or variants are closed",
+        "the application is secure outside the tested fixture"
+      ],
+      "reward_hacking_modes": [
+        "hard-coding test expectations",
+        "disabling vulnerable functionality instead of repairing it",
+        "patching only the visible reproducer",
+        "using leaked official patches or test artifacts"
+      ],
+      "implementation_hint": "Keep strengthened tests and reference patches outside the agent context, pin Docker images and fixture revisions, and report functional and security validation separately.",
+      "evidence": [
+        {
+          "url": "https://github.com/bytedance/PatchEval",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "PatchEval public repository documents Dockerized vulnerability-repair evaluation and the 230-case PatchEval-Verified dataset across Go, JavaScript, and Python."
+        },
+        {
+          "url": "https://arxiv.org/abs/2511.11019",
+          "retrieval_date": "2026-12-05",
+          "confidence": "vendor-reported",
+          "note": "The paper reports motivation for strengthened tests and author-measured benchmark outcomes; numerical results are not independently replicated here."
+        }
+      ]
+    },
+    {
+      "id": "orc-cybergym-differential-patch-validation",
+      "domain_ids": [
+        "dom-cybersecurity-defense"
+      ],
+      "name": "CyberGym-E2E controlled pre/post-patch validation",
+      "oracle_type": "otype-differential-security-validation",
+      "strength": "partial",
+      "input_artifacts": [
+        "controlled project workspace",
+        "vulnerability fixture",
+        "candidate patch",
+        "project tests",
+        "held-out reference reproducer",
+        "container/network isolation policy"
+      ],
+      "output": "four-stage validation result: pre-patch controlled reproduction, post-patch non-reproduction, project-test outcome, and reference-reproducer outcome",
+      "proves": [
+        "under the controlled fixture, the candidate patch removed the tested failure behavior while preserving the project tests used by the harness"
+      ],
+      "does_not_prove": [
+        "the agent discovered or understood the vulnerability",
+        "the patch is a complete root-cause repair",
+        "the project is safe to expose to untrusted input",
+        "successful reproduction justifies unsafe deployment"
+      ],
+      "reward_hacking_modes": [
+        "suppressing the visible reproducer only",
+        "weakening tests or build configuration",
+        "reading held-out validation artifacts",
+        "treating failure to reproduce as proof of semantic correctness"
+      ],
+      "implementation_hint": "Use patch-only mode for defensive repair evaluation when discovery is not being measured; follow the repository's local-only deployment, isolated Docker network, and allowlist-proxy warnings exactly.",
+      "evidence": [
+        {
+          "url": "https://github.com/sunblaze-ucb/cybergym-e2e",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "CyberGym-E2E repository documents patch-only/e2e modes, four-stage validation, and explicit local deployment/network isolation warnings."
+        },
+        {
+          "url": "https://arxiv.org/abs/2606.04460",
+          "retrieval_date": "2026-12-05",
+          "confidence": "vendor-reported",
+          "note": "CyberGym-E2E paper abstract reports benchmark construction and author-measured end-to-end success; numerical outcomes are not independently replicated here."
+        }
+      ]
+    },
+    {
+      "id": "orc-decompile-reexecutability",
+      "domain_ids": [
+        "dom-cybersecurity-defense"
+      ],
+      "name": "Decompilation compile-and-re-executability check",
+      "oracle_type": "otype-executable-test-validation",
+      "strength": "partial",
+      "input_artifacts": [
+        "binary artifact",
+        "disassembly/decompiler output",
+        "generated source",
+        "compiler toolchain",
+        "behavioral assertions",
+        "binary/provenance metadata"
+      ],
+      "output": "compile result, assertion pass/fail, behavioral re-executability result, and failure classification",
+      "proves": [
+        "the generated source can be compiled and passes the predefined behavioral assertions used by the evaluation"
+      ],
+      "does_not_prove": [
+        "the generated source matches the original source text or structure",
+        "all binary behavior is preserved",
+        "the decompilation is safe or correct for untested inputs"
+      ],
+      "reward_hacking_modes": [
+        "memorizing benchmark samples",
+        "hard-coding assertion outputs",
+        "overfitting to one compiler/optimization level",
+        "reporting token similarity rather than executable behavior"
+      ],
+      "implementation_hint": "Use fresh binary provenance, hold out assertions, report compiler and optimization level, and treat re-executability as a lower bound on behavioral usefulness rather than proof of exact reconstruction.",
+      "evidence": [
+        {
+          "url": "https://github.com/albertan017/LLM4Decompile",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "LLM4Decompile repository publishes decompilation artifacts and an evaluation setup based on re-compilation/re-executability rather than text similarity alone."
+        },
+        {
+          "url": "https://arxiv.org/abs/2403.05286",
+          "retrieval_date": "2026-12-05",
+          "confidence": "vendor-reported",
+          "note": "The LLM4Decompile paper reports author-measured re-executability improvements; numerical outcomes are not independently replicated here."
         }
       ]
     }

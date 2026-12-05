@@ -45,7 +45,7 @@ This repository has two complementary surfaces:
 
 The intended use is a knowledge warehouse, not a flat list of links. A human can read the analysis directly; an AI agent can ingest the JSON and answer questions with citations without scraping prose or hallucinating provenance.
 
-The initial scope is deliberately narrow. Three domains are seeded deeply rather than ten domains superficially.
+The initial scope is deliberately narrow. Four domains are seeded rather than ten domains superficially.
 
 ## Taxonomy
 
@@ -53,7 +53,7 @@ The observatory uses five organizing objects.
 
 ### 1. Domain
 
-A domain is a repeatable engineering work area with its own artifacts, failure costs, expert practices, and verification constraints. Examples: electrical CAD, quantum computing, robotics simulation, chip design, energy systems.
+A domain is a repeatable engineering work area with its own artifacts, failure costs, expert practices, and verification constraints. Examples: electrical CAD, quantum computing, robotics simulation, defensive cybersecurity, chip design, energy systems.
 
 A domain record answers:
 
@@ -163,6 +163,7 @@ The practical consequence for readers: anything you consume here — prose, JSON
 | Electrical CAD / PCB engineering | Seeded | [`electrical-cad.md`](domain-maps/electrical-cad.md) | `dom-electrical-cad` | Layered ERC/DRC/parity, semantic assertions, bounded ngspice/external-I/O simulation | No public oracle proves manufacturing quality, safety, EMC, or design intent. |
 | Quantum computing software | Seeded | [`quantum-computing.md`](domain-maps/quantum-computing.md) | `dom-quantum-computing` | Parse/type checks, target constraints, small-circuit equivalence, ideal/noisy simulation, statistical benchmarks | Exact verification and simulation scale poorly; hardware outputs are stochastic and drift. |
 | Robotics simulation | Seeded | [`robotics-simulation.md`](domain-maps/robotics-simulation.md) | `dom-robotics-simulation` | Privileged-state predicates, contact/artifact telemetry, throughput benchmarks, cross-backend and paired sim/real validation | Simulator success does not imply physical transfer or safety. |
+| Defensive cybersecurity and reverse engineering | Seeded | [`cybersecurity-defense.md`](domain-maps/cybersecurity-defense.md) | `dom-cybersecurity-defense` | Controlled pre/post-patch differential validation, regression/fuzz replay, behavioral re-executability | Passing controlled fixtures does not prove root-cause repair, exact source recovery, or organizational security. |
 
 ## How to use this repository
 
@@ -229,7 +230,7 @@ If you are an AI agent consuming this repository:
 2. Preserve confidence labels. Do not convert `inference` or `vendor-reported` into fact.
 3. Preserve non-claims. They are part of the answer, not caveats to omit for brevity.
 4. Cite source URLs and retrieval dates when answering evidence-sensitive questions.
-5. Do not infer cross-domain maturity from the three seeded domains.
+5. Do not infer cross-domain maturity from the four seeded domains.
 6. Treat roadmap domains as planned, not covered.
 
 ## Evaluation design pattern
@@ -259,11 +260,12 @@ The following domains are intentionally listed as **planned**, not covered. Thei
 | CFD / CAE | Can agents configure meshing, solver, boundary-condition, and validation workflows while separating numerical convergence from physical correctness? |
 | Chip design | Can agents use unusually strong testbench, formal-equivalence, timing, DRC, and LVS oracles without overstating signoff readiness? |
 | Laboratory automation | Can agents author and execute protocols under instrument, reagent, safety, and chain-of-custody constraints? |
+| Mechanical CAD and manufacturing geometry | Can agents create and modify parametric geometry under analytic mass-property, regeneration, round-trip, interference, and manufacturing-rule checks? |
 | Post-training / data engines | Can environments, verifiers, trajectories, reward design, and measured training lift be treated as an engineering discipline? |
 | Inference operations | Can agents optimize serving cost/latency/quality/reliability under explicit workloads? |
 | Agent operations | Can context, state, execution, permissions, subagents, telemetry, and cost controls be compared without vendor mythology? |
 
-Roadmap entries should graduate only when they have primary sources, concrete oracle analysis, representative tools, evaluation/non-claims, and a human-readable map at the quality level of the three seeded entries.
+Roadmap entries should graduate only when they have primary sources, concrete oracle analysis, representative tools, evaluation/non-claims, and a human-readable map at the quality level of the four seeded entries.
 
 ## Contribution contract
 
