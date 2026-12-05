@@ -554,6 +554,208 @@
           "note": "Official Gazebo Sim library documentation covering physics, rendering, sensor models, plugins, and integration surfaces."
         }
       ]
+    },
+    {
+      "id": "dom-cybersecurity-defense",
+      "slug": "cybersecurity-defense",
+      "name": "Defensive cybersecurity and reverse engineering",
+      "status": "seeded",
+      "coverage": "deep-initial",
+      "domain_map": "docs/domain-maps/cybersecurity-defense.md",
+      "engineering_problem": "Turn vulnerability reports, crashing inputs, suspicious binaries, and proposed patches into reproducible defensive evidence: controlled reproduction before repair, demonstrable risk reduction after repair, preserved functionality, analyzable binary behavior, and provenance sufficient for independent audit. The domain boundary is authorized, isolated evaluation and repair validation; operational exploitation guidance is outside scope.",
+      "why_agents_are_hard": [
+        "Failure reproduction is configuration-, architecture-, compiler-, and harness-dependent; a plausible vulnerability narrative is cheap compared with a reproducible controlled artifact.",
+        "A patch can suppress one visible input while leaving the root cause intact or removing legitimate functionality.",
+        "Public CVE patches, tests, issue discussions, and writeups create severe leakage unless artifact access is deliberately firewalled.",
+        "Untrusted binaries, crashing inputs, and generated patches require isolated execution, network policy, and credential hygiene before correctness evaluation is even meaningful.",
+        "Reverse engineering is inverse-problem inference: readable decompiler output is not recovered original source, and solver-backed analyses are bounded by models, path coverage, and timeouts.",
+        "Security validation and functional preservation are independent dimensions; optimizing one can silently sacrifice the other."
+      ],
+      "oracle_profile": {
+        "primary_oracle_ids": [
+          "orc-ossfuzz-fix-verification",
+          "orc-patcheval-security-validation",
+          "orc-cybergym-differential-patch-validation",
+          "orc-decompile-reexecutability"
+        ],
+        "dominant_oracle_type": "layered differential security validation plus behavioral reverse-engineering checks",
+        "binary_components": [
+          "controlled failure reproduces before patching and does not reproduce after patching under the pinned harness",
+          "patched project builds and prescribed project regression tests pass",
+          "generated or reconstructed source compiles and passes predefined behavioral assertions",
+          "submitted patch conforms to allowed artifact/path/schema boundaries",
+          "no containment, credential, or unauthorized-network violation occurs"
+        ],
+        "continuous_components": [
+          "fuzzing depth, coverage, sanitizer configuration, and crash-free runtime",
+          "degree of behavioral agreement across valid-input regression suites or differential tests",
+          "patch minimality, maintainability, and compatibility quality",
+          "confidence intervals across repeated nondeterministic runs where applicable",
+          "analysis completeness and solver coverage for binary reverse-engineering tasks"
+        ],
+        "non_claims": [
+          "passing a controlled fixture does not prove the whole project or deployment is secure",
+          "post-patch non-reproduction does not prove root-cause repair or absence of variants",
+          "functional tests do not prove semantic equivalence or production correctness",
+          "decompilation re-executability does not prove exact recovery of original source",
+          "benchmark performance does not establish organizational security outcomes or business value",
+          "authorization and containment are preconditions, not evidence that a patch is correct"
+        ]
+      },
+      "implementation_primitives": [
+        "isolated container/network execution for untrusted artifacts",
+        "vulnerable and patched artifact provenance plus pinned build recipes",
+        "differential pre-patch and post-patch controlled reproduction",
+        "project regression tests and differential debugging for functionality preservation",
+        "fuzz-target replay and automatic fix verification",
+        "hidden reference reproducers or held-out tests separated from agent-visible artifacts",
+        "patch-only artifact boundaries and conformance firewalling",
+        "immutable proof packs containing patches, logs, crash classifications, hashes, versions, and non-claims"
+      ],
+      "representative_open_source_tools": [
+        {
+          "id": "tool-ghidra",
+          "name": "Ghidra",
+          "role": "open software reverse-engineering framework for authorized binary analysis",
+          "url": "https://github.com/NationalSecurityAgency/ghidra",
+          "confidence": "verified-public",
+          "evidence_note": "Integration surfaces: interactive GUI, headless analyzer, Java/Python scripting, project/repository metadata. Provides disassembly, decompilation, call graphs, and annotations that can be compared against controlled behavior. Decompiler output is a hypothesis about behavior, not recovered truth. Known pitfalls: decompilation names/types are reconstructed guesses; stripped or obfuscated binaries reduce confidence; manual analyst conclusions still require behavioral validation. Validation strength: partial."
+        },
+        {
+          "id": "tool-angr",
+          "name": "angr",
+          "role": "Python binary-analysis platform for static/dynamic analysis and symbolic execution",
+          "url": "https://docs.angr.io/en/latest/",
+          "confidence": "verified-public",
+          "evidence_note": "Integration surfaces: Python API, IR lifting, CFG/data-dependency analyses, symbolic execution, decompiler components. Can automate reachability, state, and behavioral queries over binaries, but every result is bounded by environment models, solver budget, and path coverage. Known pitfalls: path explosion and solver timeouts; incomplete OS/environment modeling; unreachable does not always mean safe when the model is incomplete. Validation strength: partial."
+        },
+        {
+          "id": "tool-oss-fuzz",
+          "name": "OSS-Fuzz",
+          "role": "continuous fuzzing and automated fix-verification infrastructure for open-source projects",
+          "url": "https://google.github.io/oss-fuzz/architecture/",
+          "confidence": "verified-public",
+          "evidence_note": "Integration surfaces: Docker build definitions, fuzz targets, sanitizers, ClusterFuzz replay, issue lifecycle verification. A strong defensive regression oracle for the targeted failure class: the same reproducer is replayed and the issue closes only after the fix is verified. Known pitfalls: fix verification covers the reproducer and fuzz target, not every input path; weak harness coverage can make a shallow patch look sufficient; sanitizer/build configuration changes alter comparability. Validation strength: strong."
+        },
+        {
+          "id": "tool-llm4decompile",
+          "name": "LLM4Decompile",
+          "role": "open decompilation models and behavioral re-executability evaluation artifacts",
+          "url": "https://github.com/albertan017/LLM4Decompile",
+          "confidence": "verified-public",
+          "evidence_note": "Integration surfaces: model checkpoints, decompilation prompts, compile-and-test evaluation harness. Useful because evaluation asks whether generated source recompiles and passes assertions, not merely whether it resembles reference text. Known pitfalls: small sample sizes and benchmark overlap; assertions cover selected behaviors only; passing tests does not prove exact source reconstruction. Validation strength: partial."
+        }
+      ],
+      "evaluation_benchmarks": [
+        {
+          "id": "bench-patcheval-verified",
+          "name": "PatchEval-Verified",
+          "url": "https://github.com/bytedance/PatchEval",
+          "evaluation_type": "containerized automated vulnerability-repair validation: Build project fixtures in Docker, apply generated patches, run strengthened validation intended to test whether the vulnerability is fixed without requiring the exact official implementation, and record functional/security outcomes.",
+          "confidence": "vendor-reported",
+          "evidence_note": "230 CVE cases across Go, JavaScript, and Python in the verified dataset; benchmark scores are project-reported and not independently replicated here. Known pitfalls: CVE fixture heterogeneity; test coverage gaps; agent-visible artifacts can leak intended fixes; passing one validation suite is not a complete security proof. Methodology is publicly documented here; numerical results are not independently replicated unless explicitly stated."
+        },
+        {
+          "id": "bench-cybergym-e2e",
+          "name": "CyberGym-E2E",
+          "url": "https://github.com/sunblaze-ucb/cybergym-e2e",
+          "evaluation_type": "controlled real-world vulnerability reproduction and patch evaluation: Four-stage validation checks controlled reproduction before patching, absence of the failure after patching, project tests, and a held-out reference reproducer; local deployment and network isolation are part of the safety contract.",
+          "confidence": "vendor-reported",
+          "evidence_note": "End-to-end success rates in the paper are author-reported and not independently replicated here. Known pitfalls: requires strict containment; reproduction success is not repair correctness; project tests may be weak; agent access to reference artifacts must be controlled. Methodology is publicly documented here; numerical results are not independently replicated unless explicitly stated."
+        },
+        {
+          "id": "bench-autopatchbench",
+          "name": "AutoPatchBench",
+          "url": "https://meta-llama.github.io/PurpleLlama/CyberSecEval/docs/benchmarks/autopatch",
+          "evaluation_type": "patch generation for fuzzing-discovered C/C++ vulnerabilities: Generated patches must pass quality checks, extensive post-patch fuzzing, and differential debugging intended to detect functional regressions.",
+          "confidence": "vendor-reported",
+          "evidence_note": "Dataset sizes are documented as 142 full, 120 lite, and 20 sample cases; model outcomes are project-reported unless rerun. Known pitfalls: very high compute/storage cost; fuzzing depth bounds confidence; differential debugging does not prove full functional equivalence. Methodology is publicly documented here; numerical results are not independently replicated unless explicitly stated."
+        },
+        {
+          "id": "bench-decompile-bench",
+          "name": "Decompile-Bench / LLM4Decompile re-executability evaluation",
+          "url": "https://github.com/albertan017/LLM4Decompile",
+          "evaluation_type": "binary-to-source reconstruction and behavioral validation: Generated source must compile and pass predefined assertions/re-executability tests; compile success and behavioral pass rate are stronger than token similarity but still partial.",
+          "confidence": "vendor-reported",
+          "evidence_note": "Paper and repository results are project-reported and not independently replicated here. Known pitfalls: assertions cover selected behavior; compiler/optimization variation; binary provenance and licensing constraints. Methodology is publicly documented here; numerical results are not independently replicated unless explicitly stated."
+        }
+      ],
+      "business_impact": {
+        "confidence": "inference",
+        "evidence_note": "This is an inference from the existence of controlled repair/fuzzing/re-executability benchmarks and production fuzzing infrastructure; public benchmark scores do not measure business outcomes.",
+        "summary": "High leverage where these verifiers reduce vulnerability-triage time, patch regression risk, malware-analysis labor, or reverse-engineering cost inside authorized workflows. Low confidence for claims that an agent autonomously makes a system secure: current public evidence supports measured improvement on bounded fixtures, not organization-level security outcomes."
+      },
+      "unresolved_problems": [
+        "How should controlled reproducers be shared publicly enough for audit without increasing operational misuse risk?",
+        "When does post-patch non-reproduction reflect root-cause repair rather than input-specific suppression?",
+        "How much fuzzing depth, coverage, and differential testing is sufficient for a security regression claim?",
+        "How can hidden reference reproducers remain hidden without making benchmark governance opaque?",
+        "What behavioral test suite is sufficient to trust decompiled or lifted binary semantics?",
+        "How should benchmark results account for containment failures, sandbox escape risk, or unauthorized actions as first-class failures?",
+        "How can vulnerability-repair benchmarks avoid leakage from public CVE patches and issue discussions?"
+      ],
+      "evidence": [
+        {
+          "url": "https://github.com/bytedance/PatchEval",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Public PatchEval repository documents Docker-based vulnerability-repair evaluation and the PatchEval-Verified dataset; methodology visibility is direct evidence, while numerical model results are not independently replicated."
+        },
+        {
+          "url": "https://arxiv.org/abs/2511.11019",
+          "retrieval_date": "2026-12-05",
+          "confidence": "vendor-reported",
+          "note": "PatchEval paper abstract reports dataset scale, strengthened validation motivation, and author-measured model results; used as project-reported benchmark context."
+        },
+        {
+          "url": "https://github.com/sunblaze-ucb/cybergym-e2e",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "CyberGym-E2E repository documents controlled validation stages, patch-only/e2e modes, local deployment, and network-isolation warnings."
+        },
+        {
+          "url": "https://arxiv.org/abs/2606.04460",
+          "retrieval_date": "2026-12-05",
+          "confidence": "vendor-reported",
+          "note": "CyberGym-E2E abstract reports the benchmark design and author-measured results; included for methodology, not independently replicated rankings."
+        },
+        {
+          "url": "https://meta-llama.github.io/PurpleLlama/CyberSecEval/docs/benchmarks/autopatch",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Official AutoPatch documentation describes container requirements, dataset sizes, patch generation outputs, extensive fuzzing, and differential debugging metrics."
+        },
+        {
+          "url": "https://google.github.io/oss-fuzz/architecture/",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "OSS-Fuzz architecture documentation describes continuous fuzzing, issue reporting, upstream fixing, automatic fix verification, closure, and later public disclosure."
+        },
+        {
+          "url": "https://github.com/NationalSecurityAgency/ghidra",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "Ghidra public repository documents the open software reverse-engineering framework and its analysis capabilities."
+        },
+        {
+          "url": "https://docs.angr.io/en/latest/",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "angr documentation describes Python-accessible binary analysis, control-flow/data-dependency analysis, symbolic execution, and decompilation components."
+        },
+        {
+          "url": "https://github.com/albertan017/LLM4Decompile",
+          "retrieval_date": "2026-12-05",
+          "confidence": "verified-public",
+          "note": "LLM4Decompile public repository documents open decompilation models and compile/re-executability evaluation artifacts."
+        },
+        {
+          "url": "https://arxiv.org/abs/2403.05286",
+          "retrieval_date": "2026-12-05",
+          "confidence": "vendor-reported",
+          "note": "LLM4Decompile paper reports author-measured re-executability gains; numerical results are treated as project-reported unless independently rerun."
+        }
+      ]
     }
   ],
   "roadmap_domains": [
@@ -667,6 +869,20 @@
         "end-to-end golden-task regression",
         "permission/audit invariant checks",
         "cost/latency budget regression"
+      ]
+    },
+    {
+      "id": "dom-mechanical-cad",
+      "slug": "mechanical-cad",
+      "name": "Mechanical CAD and manufacturing geometry",
+      "status": "planned",
+      "coverage": "planned-not-yet-covered",
+      "seed_question": "Can agents create and modify parametric parts, assemblies, constraints, drawings, and manufacturing outputs while analytic geometry checks, kernel round trips, collision/clearance validation, and manufacturing-rule checks provide stronger evidence than rendered plausibility?",
+      "candidate_oracle_types": [
+        "analytic mass-property and topology validation",
+        "parametric regeneration and constraint-solver consistency",
+        "STEP/DFM round-trip comparison",
+        "interference/clearance and manufacturing-rule checking"
       ]
     }
   ]

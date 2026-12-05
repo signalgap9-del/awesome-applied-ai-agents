@@ -1,8 +1,8 @@
 # Awesome Applied AI Agents
 
-A working map of the applied AI agent engineering stack: harnesses, tool use, post-training, RL/RLVR, evaluation, inference serving, retrieval, and the Python/Rust infrastructure underneath.
+A treasure map and working knowledge commons for applied AI engineers and scientists: current agent harnesses, tool-use surfaces, post-training and RL infrastructure, evaluation and verifier stacks, inference serving, local-model tooling, retrieval, and the Python/Rust substrate underneath.
 
-This is not a dump of every paper in the field. Each entry is here because it is either **foundational** (the ideas everything else inherits from), **operationally essential** (the tools you actually build production agents with), or **recent and load-bearing** (2024+ work that changes how the stack is built). Maintained as I read, run, and break things.
+This is not a company-intelligence dashboard, not a numeric leaderboard, and not a dump of every paper in the field. Entries are included because they are **current and operationally useful**, **foundational** (the ideas everything else inherits from), or **load-bearing artifacts** worth inspecting critically. Older lineage appears only where it explains the present stack; it does not define the center of gravity. Maintained as I read, run, and break things.
 
 ## Applied AI Engineering Observatory
 
@@ -11,7 +11,7 @@ The README remains the curated stack map. Alongside it, the **Applied AI Enginee
 This is **not a leaderboard and not a numeric-benchmark warehouse**. Engineering domains — CAD, robotics, quantum, chip design, laboratory operations — cannot be ranked by a score, because what a result means depends on oracle strength, implementation fidelity, reproducibility, fixture provenance, and failure cost. Numerical results are one evidence type here, and often a weak one when stripped of methodology and non-claims. The first-class objects of this repository are engineering judgments: what an oracle proves, what it does not prove, how it can be reward-hacked, what an implementation would actually have to guarantee. The repository deliberately emits no composite scores.
 
 - Start here: [Applied AI Engineering Observatory](docs/applied-ai-engineering-observatory.md)
-- Initial domain maps: [Electrical CAD / PCB engineering](docs/domain-maps/electrical-cad.md), [Quantum computing](docs/domain-maps/quantum-computing.md), [Robotics simulation](docs/domain-maps/robotics-simulation.md)
+- Initial domain maps: [Electrical CAD / PCB engineering](docs/domain-maps/electrical-cad.md), [Quantum computing](docs/domain-maps/quantum-computing.md), [Robotics simulation](docs/domain-maps/robotics-simulation.md), [Defensive cybersecurity](docs/domain-maps/cybersecurity-defense.md)
 - Machine-readable layer: [data/schema.md](data/schema.md), [data/domains.json](data/domains.json), [data/oracles.json](data/oracles.json), [data/agent_operations_tools.json](data/agent_operations_tools.json)
 - Machine contract: JSON Schema (draft 2020-12) in [schemas/](schemas/), validated in CI against every commit
 - Derived exports for analysts and agents: [exports/](exports/README.md) (CSV/JSONL/YAML + flattened evidence/provenance view, deterministic and freshness-checked)
@@ -27,8 +27,9 @@ This is **not a leaderboard and not a numeric-benchmark warehouse**. Engineering
 - [Post-Training: SFT & Parameter-Efficient Fine-Tuning](#post-training-sft--parameter-efficient-fine-tuning)
 - [RL & RLVR for Agents](#rl--rlvr-for-agents)
 - [Evaluation & Benchmarks](#evaluation--benchmarks)
-- [RL Environments, SWE Data Engines & Human-Data Operations](#rl-environments-swe-data-engines--human-data-operations)
+- [RL Environments & Verifiable Training Infrastructure](#rl-environments--verifiable-training-infrastructure)
 - [Physical, Scientific & Engineering Oracles](#physical-scientific--engineering-oracles)
+- [Defensive Cybersecurity & Reverse Engineering](#defensive-cybersecurity--reverse-engineering)
 - [Inference & Serving](#inference--serving)
 - [Retrieval, Memory & Context](#retrieval-memory--context)
 - [Training Strategy: Data, Scaling & Hyperparameters](#training-strategy-data-scaling--hyperparameters)
@@ -36,7 +37,6 @@ This is **not a leaderboard and not a numeric-benchmark warehouse**. Engineering
 - [Rust for AI Infrastructure](#rust-for-ai-infrastructure)
 - [Product-Grade Agent Operations](#product-grade-agent-operations)
 - [Production & Observability](#production--observability)
-- [Reading the Frontier: Post-Training, Agentic RL & Inference Roles](#reading-the-frontier-post-training-agentic-rl--inference-roles)
 
 ---
 
@@ -60,6 +60,7 @@ The harness is everything around the model: the execution loop, context manageme
 - [openai/openai-agents-python](https://github.com/openai/openai-agents-python) — OpenAI's production agent SDK: handoffs, guardrails, sessions, tracing.
 - [langchain-ai/langgraph](https://github.com/langchain-ai/langgraph) — graph/state-machine agent orchestration; the most common production answer when linear loops are not enough.
 - [anthropics/claude-agent-sdk-python](https://github.com/anthropics/claude-agent-sdk-python) — the harness primitives behind Claude Code, as a library.
+- [OpenHands/software-agent-sdk](https://github.com/OpenHands/software-agent-sdk) — composable Python/TypeScript/REST SDK and Agent Server for coding agents: tools, workspaces, conversations, events, and local/ephemeral execution.
 - [openai/codex](https://github.com/openai/codex) — Codex CLI; worth reading as a reference implementation of a coding-agent harness (sandboxing, approvals, compaction).
 - [google-gemini/gemini-cli](https://github.com/google-gemini/gemini-cli) — Gemini's open-source terminal agent harness.
 - [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code) — Qwen's coding-agent harness fork; useful for comparing harness design across model families.
@@ -93,11 +94,17 @@ The harness is everything around the model: the execution loop, context manageme
 
 - [huggingface/trl](https://github.com/huggingface/trl) — SFT, DPO, GRPO, reward modeling in one library; the default starting point.
 - [huggingface/peft](https://github.com/huggingface/peft) — LoRA/QLoRA/DoRA/(IA)³ implementations that plug into transformers.
-- [unslothai/unsloth](https://github.com/unslothai/unsloth) — the fast path for LoRA/QLoRA on consumer and single-GPU hardware.
-- [pytorch/torchtune](https://github.com/pytorch/torchtune) — native-PyTorch fine-tuning with minimal abstraction; good when you want to own the training loop.
+- [unslothai/unsloth](https://github.com/unslothai/unsloth) — the fast path for LoRA/QLoRA and small-scale GRPO/RL on consumer and single-GPU hardware; also a practical bridge from local experimentation to GGUF/FP8 deployment artifacts.
+- [pytorch/torchtitan](https://github.com/pytorch/torchtitan) — PyTorch-native pretraining and post-training at scale: readable model code, composable parallelism, SFT recipes, and TitanRL sharing model definitions/kernels between trainer and vLLM generation.
 - [hiyouga/LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory) — the most complete fine-tuning zoo; broad model coverage, good defaults.
 - [axolotl-ai-cloud/axolotl](https://github.com/axolotl-ai-cloud/axolotl) — config-driven fine-tuning; common in production training pipelines.
 - [thinking-machines-lab/tinker-cookbook](https://github.com/thinking-machines-lab/tinker-cookbook) — recipes for Tinker, Thinking Machines' fine-tuning API for open-weight models (incl. large MoE like Inkling 2); note that LoRA compute scales with active parameters, not total, so adapting large MoE is cheaper than it looks.
+
+**Open post-training artifacts & maintenance caveats**
+
+- [Nous Research — Hermes 4 collection](https://huggingface.co/collections/NousResearch/hermes-4-collection) and [Hermes 4 Technical Report](https://huggingface.co/papers/2508.18255) — public weights, model cards, evaluation artifacts, and a report describing a hybrid reasoning/non-reasoning post-training corpus and training/evaluation loop. Treat benchmark numbers as project-reported until rerun; the value here is the inspectable artifact trail, not the headline claims.
+- [NousResearch/atropos](https://github.com/NousResearch/atropos) — archived but still useful as a reference architecture for asynchronous RL environment microservices and trajectory collection. Do not treat it as a maintained foundation for new work.
+- Maintenance reality check: [torchtune](https://github.com/meta-pytorch/torchtune) is no longer actively maintained, and [torchforge](https://github.com/meta-pytorch/torchforge) says development paused while PyTorch training consolidates around torchtitan. Both remain instructive reference code; neither should be the default new dependency without an explicit reason.
 
 ## RL & RLVR for Agents
 
@@ -121,6 +128,7 @@ The post-2024 frontier: reinforcement learning with **verifiable** rewards (comp
 - [OpenRLHF/OpenRLHF](https://github.com/OpenRLHF/OpenRLHF) — RLHF/RLVR on Ray + vLLM; strong throughput engineering.
 - [THUDM/slime](https://github.com/THUDM/slime) — RL scaling framework behind GLM-series post-training.
 - [OpenPipe/ART](https://github.com/OpenPipe/ART) — agent reinforcement trainer: RL for multi-step agent trajectories, not just single turns.
+- [NVIDIA-NeMo/RL](https://github.com/NVIDIA-NeMo/RL) — scalable post-training library for LLMs/VLMs: GRPO/PPO/SFT/DPO-style recipes, Ray resource management, PyTorch-native and Megatron backends, and integration with NeMo Gym environments.
 - [NovaSky-AI/SkyRL](https://github.com/NovaSky-AI/SkyRL) — modular RL training for agents and reasoning models.
 - [PrimeIntellect-ai/prime-rl](https://github.com/PrimeIntellect-ai/prime-rl) — decentralized/distributed RL training infrastructure.
 - [IPRC-DIP/CodeV-R1](https://github.com/IPRC-DIP/CodeV-R1) — open code + data for the Verilog RLVR pipeline above.
@@ -142,7 +150,8 @@ If you do not own your evals, you do not know what you shipped. Golden datasets,
 - [EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) — the standard academic benchmark runner.
 - [UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai) — the most agent-aware eval framework: sandboxed execution, trajectory scoring, tool-use tasks.
 - [princeton-nlp/SWE-bench](https://github.com/princeton-nlp/SWE-bench) — the harness itself, not just the dataset.
-- [laude-institute/terminal-bench](https://github.com/laude-institute/terminal-bench) — terminal-use agent benchmark; the one harness papers compete on now.
+- [harbor-framework/harbor](https://github.com/harbor-framework/harbor) — evaluation and optimization framework from the Terminal-Bench creators: arbitrary agents, containerized tasks, parallel environment providers, and RL rollout generation.
+- [harbor-framework/terminal-bench](https://github.com/harbor-framework/terminal-bench) — the evolving terminal-use benchmark; read tasks, tests, provenance, and versioning before comparing any score.
 - [sierra-research/tau-bench](https://github.com/sierra-research/tau-bench) and [tau2-bench](https://github.com/sierra-research/tau2-bench) — tool-agent-user benchmark implementations.
 - [xlang-ai/OSWorld](https://github.com/xlang-ai/OSWorld) — runnable OSWorld environments.
 - [openai/mle-bench](https://github.com/openai/mle-bench) — ML engineering benchmark harness.
@@ -150,29 +159,43 @@ If you do not own your evals, you do not know what you shipped. Golden datasets,
 - [promptfoo/promptfoo](https://github.com/promptfoo/promptfoo) — practical LLM regression testing in CI.
 - [confident-ai/deepeval](https://github.com/confident-ai/deepeval) — pytest-style LLM evaluation.
 
-## RL Environments, SWE Data Engines & Human-Data Operations
+## RL Environments & Verifiable Training Infrastructure
 
-Once RLVR works, the bottleneck moves upstream: who builds the environments, and how good are they? The modern data engine is not a labeling operation — it is executable environments + verifiers + trajectory capture + reward design + measured training lift. The clearest public specs of this work are the job posts of the companies industrializing it; read them as primary documentation of how frontier training data is actually made.
+Once RLVR works, the bottleneck moves upstream: who builds the environments, and how good are they? The modern training environment is not a labeling artifact — it is executable state + tools + verifier + trajectory capture + reward design + measured training or agent-improvement lift. The primary evidence in this section is runnable public infrastructure.
 
-**Open SWE environment machinery**
+**Current environment, verifier, and rollout infrastructure**
 
-The open pipeline to study, in order: SWE-bench made coding agents *measurable*, SWE-Gym made them *trainable*, SWE-smith made training data *manufacturable*. Every other domain's data engine is some replay of this sequence.
+- [NVIDIA-NeMo/Gym](https://github.com/NVIDIA-NeMo/Gym) — environment-centric agent evaluation/improvement library: task datasets, agent harnesses, verifiers, per-task state, repeated runs with confidence intervals, sandbox providers, token-level rollout capture, and integrations with Harbor, Verifiers, OpenEnv, Unsloth, NeMo RL, and VeRL. NVIDIA documents public Nemotron use; customer/result claims remain vendor-reported unless independently replicated.
+- [PrimeIntellect-ai/verifiers](https://github.com/PrimeIntellect-ai/verifiers) — framework for tasksets, harnesses, agents, environments, tools, traces, rewards, and evals; designed to make the same environment useful for evaluation and RL.
+- [openenv/OpenEnv](https://github.com/openenv/OpenEnv) — Gymnasium-style isolated execution environments over a common reset/step/state API, with Docker/Hugging Face deployment, MCP tool exposure, rubrics, Inspect AI integration, and Harbor-based capture of real agent harness trajectories.
+- [harbor-framework/harbor](https://github.com/harbor-framework/harbor) — containerized evaluation/optimization runner for arbitrary agents; useful when the research object is the complete harness+model+environment system rather than a single model response.
+- [OpenHands/software-agent-sdk](https://github.com/OpenHands/software-agent-sdk) — not an environment library itself, but a current open harness/Agent Server worth studying when designing environments for real coding agents rather than toy tool loops.
 
-- [SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench) — the anchor benchmark: real GitHub issues with test-based verification. The harness lives in [Evaluation & Benchmarks](#evaluation--benchmarks); here it matters as the task/verifier format everything downstream inherits.
-- [SWE-Gym/SWE-Gym](https://github.com/SWE-Gym/SWE-Gym) — the first environment for *training* SWE agents: 2.4K executable tasks across 11 Python repos with test verification, used for both rejection-sampling SFT and training verifiers for best-of-n inference scaling. What to verify before use: the repo itself warns of a git shortcut in the environments (cf. SWE-bench #465) that enables reward hacking — apply the cleanup script before trusting any reward computed in it.
-- [SWE-bench/SWE-smith](https://github.com/SWE-bench/SWE-smith) — scaling data generation for SWE agents: synthesize executable training environments and tasks at volume instead of waiting for real repos to accumulate issues. The answer to "what do we do when we run out of natural data."
+**Historical SWE lineage — useful context, not the center of the current stack**
 
-**Data engines & expert operations**
+The SWE-bench → SWE-Gym → SWE-smith sequence remains the canonical public example of a domain moving from measurable to trainable to manufacturable. Read it as historical context and verifier-design evidence, not as the default current training stack.
 
-- [Scale AI — Staff Software Engineer, RL Environments](https://scale.com/careers/4729820005) — the canonical job spec for this discipline: sandboxed execution, environment packaging/versioning, rollout orchestration, trajectory capture, verifier frameworks, and "a grader that has to be correct even when the agent is creative about breaking it." Note the bar: graders that hold up under adversarial optimization, at throughput measured in millions of rollouts.
-- [Outlier — Terminal-Bench experts](https://outlier.ai/experts/tbench) — the human side of benchmark co-evolution: domain experts author terminal tasks *and* the automated verifiers that grade them, then close loopholes as agents learn to exploit them. The task spread (coding, ML, security, systems, hardware, sciences) shows where terminal-use data demand actually is.
-- [Surge AI — careers](https://surgehq.ai/careers) and [agentic coding RL environments](https://surgehq.ai/swe) — career SWEs design tasks from real production work, write tests/rubrics/success criteria, and red-team model outputs; frontier labs train directly on the result. Evidence that environment quality is bottlenecked by engineering judgment, not volume.
-- [Mercor — software engineering experts](https://www.mercor.com/experts/software-engineers/) — expert-marketplace model for the same work. Note: the site blocks non-browser clients (403), so verify contents in a browser.
-- [Turing — Frontier Research Lab jobs](https://labs.turing.com/jobs) — the roles make the business model explicit: own datasets/RL environments/evals end-to-end for frontier labs, and *prove measurable lift with in-house fine-tuning experiments* before delivery. "Measurable lift" is what separates a data engine from a labeling shop.
+- [SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench) — the anchor task/verifier format: real GitHub issues checked by tests.
+- [SWE-Gym/SWE-Gym](https://github.com/SWE-Gym/SWE-Gym) — early executable training environments for SWE agents. Important historically, but the repository itself warns about environment shortcuts that enable reward hacking; treat rewards as untrusted until cleaned and audited.
+- [SWE-bench/SWE-smith](https://github.com/SWE-bench/SWE-smith) — early large-scale synthesis of executable SWE tasks. Useful as a data-engine pattern, subordinate to the newer environment frameworks above.
 
 ## Physical, Scientific & Engineering Oracles
 
 RLVR generalizes to any domain with a machine-checkable oracle — but oracle strength varies by domain, and reward design must match it. Software and digital electronics have binary oracles: tests pass, equivalence holds, timing closes. Physical domains almost never do: correctness is a tolerance band, a benchmark case, or agreement with a second solver. Two rules before designing rewards here: know which kind of oracle your domain has, and remember that a simulator is itself a model — its own verification and validation status bounds every reward computed inside it.
+
+**Electrical CAD / PCB engineering**
+
+- [KiCad 10 CLI](https://docs.kicad.org/10.0/en/cli/cli.html) — headless schematic ERC, PCB DRC with schematic parity, netlist/BOM export, and fabrication outputs. This is the current open ECAD automation floor.
+- [kicad-python / KiCad IPC API](https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/for-addon-developers/) — the emerging stable control plane for external tools; pin versions because GUI/headless coverage differs.
+- [tscircuit](https://docs.tscircuit.com/) and [SKiDL](https://devbisme.github.io/skidl/) — code-first circuit representations that make connectivity diffable before layout. Complement, not replace, KiCad verification.
+- Deep map: [Electrical CAD / PCB engineering](docs/domain-maps/electrical-cad.md).
+
+**Quantum computing**
+
+- [Qiskit transpiler](https://quantum.cloud.ibm.com/docs/en/api/qiskit/transpiler) — staged pass managers and target-aware compilation constraints; the main open quantum compiler substrate.
+- [Qiskit Aer](https://qiskit.github.io/qiskit-aer/tutorials/1_aersimulator.html) — exact and noise-aware local simulation; useful only inside the scaling limits of classical simulation.
+- [MQT QCEC](https://github.com/munich-quantum-toolkit/qcec) — quantum-circuit equivalence checking, including compilation-flow verification where tractable.
+- Deep map: [Quantum computing](docs/domain-maps/quantum-computing.md).
 
 **CFD & multiphysics**
 
@@ -190,6 +213,7 @@ RLVR generalizes to any domain with a machine-checkable oracle — but oracle st
 
 - [Isaac Lab](https://docs.nvidia.com/isaaclab/isaac-lab) — GPU-accelerated robot learning framework: batteries-included manipulation/locomotion environments, domain randomization, thousands of parallel env instances. The default substrate for robot RL at meaningful throughput.
 - [Isaac Lab — benchmarking tools](https://docs.nvidia.com/isaaclab/developer-tools/benchmarking/run-benchmarks) — standardized throughput measurement (environment-step FPS, training throughput, startup latency) with provenance capture. Note what this does *not* measure: physics fidelity. Sim throughput is engineering; sim-to-real fidelity is a separate validation problem — do not let a fast, wrong simulator mint rewards.
+- Deep map: [Robotics simulation](docs/domain-maps/robotics-simulation.md), including MuJoCo, Menagerie, ManiSkill, Gazebo, Drake, robosuite, and paired sim/real evidence.
 
 **Power systems**
 
@@ -209,10 +233,25 @@ RLVR generalizes to any domain with a machine-checkable oracle — but oracle st
 
 **CAD & manufacturing**
 
-- [build123d](https://build123d.readthedocs.io/en/latest/) — code-first CAD in Python. Geometry as code means designs are diffable, testable, and generatable by agents — the prerequisite for any CAD oracle.
+- [build123d](https://build123d.readthedocs.io/en/latest/) and [CadQuery](https://cadquery.readthedocs.io/en/latest/) — code-first parametric CAD in Python. Geometry as code means designs are diffable, testable, and generatable by agents — the prerequisite for any CAD oracle.
+- [tangency-labs/solidcraft](https://github.com/tangency-labs/solidcraft) — verified public, early-stage open parametric 3D CAD in Rust with headless CLI/MCP automation and a documented analytic/FreeCAD-cross-check oracle for volume, area, center of mass, bounding boxes, surface distance, and STEP round trips. Treat feature/completeness claims as project-reported; it is not established commercial-CAD parity.
+- [storytold/cadcraft](https://github.com/storytold/cadcraft) — verified public, early-stage open 2D drafting CAD in Rust with CLI/JSON/MCP control. Its own file-format parity documentation is unusually honest: saving is lossy for unmodeled entities and current round-trip evidence is largely synthetic. Include it as an agent-controllable artifact to watch, not as a validated replacement for mature CAD.
 - [OpenCascade — STEPControl_Reader](https://dev.opencascade.org/doc/refman/html/class_s_t_e_p_control___reader.html) — reading STEP, the exchange standard for CAD geometry. Interoperability is the oracle question here: does the solid survive the round trip?
 - [FreeCAD — CAM Workbench](https://wiki.freecad.org/CAM_Workbench) — open toolpath generation; the bridge from geometry to machine instructions.
 - [CAMotics](https://camotics.org/) — G-code simulation before cutting: verifies toolpaths against the stock/material model so crashes happen in software. Another instance of the cheap-simulation-in-front-of-expensive-reality pattern.
+
+## Defensive Cybersecurity & Reverse Engineering
+
+Scope boundary: this section covers **defensive evaluation, controlled benchmarking, vulnerability repair validation, fuzzing infrastructure, and reverse-engineering correctness for artifacts you own or are authorized to analyze**. It is not a source of operational exploitation guidance. In a public Atlas, the useful object is the verifier architecture: controlled fixtures, differential pre/post-patch evidence, functional regression, containment, provenance, and explicit non-claims.
+
+- [google/oss-fuzz](https://github.com/google/oss-fuzz) and [OSS-Fuzz architecture](https://google.github.io/oss-fuzz/architecture/) — continuous fuzzing infrastructure for open-source projects, with automatic fix verification before issues close. The defensive oracle pattern: a crashing input stops reproducing on the fixed build while the project still behaves correctly.
+- [bytedance/PatchEval](https://github.com/bytedance/PatchEval) — Docker-based automated vulnerability-repair benchmark. PatchEval-Verified covers 230 CVE cases across Go, JavaScript, and Python; its updated validation is designed to test whether the vulnerability is fixed without requiring one implementation-specific patch. Use the methodology, not the leaderboard numbers, as the evidence.
+- [sunblaze-ucb/cybergym-e2e](https://github.com/sunblaze-ucb/cybergym-e2e) — controlled real-world vulnerability benchmark whose validation chain checks controlled reproduction before patching, absence of the failure after patching, project tests, and a held-out reference reproducer. The patch-only mode is the most directly defensive use; the repository's local deployment and network-isolation warnings are part of the benchmark contract, not optional setup detail.
+- [AutoPatchBench](https://meta-llama.github.io/PurpleLlama/CyberSecEval/docs/benchmarks/autopatch) — defensive C/C++ patch benchmark built around fuzzing-discovered vulnerabilities, extensive post-patch fuzzing, and differential debugging to test whether functionality is preserved.
+- [NationalSecurityAgency/ghidra](https://github.com/NationalSecurityAgency/ghidra) — open software reverse-engineering framework with disassembly, decompilation, graphing, scripting, and automated modes. Treat decompiler output as a hypothesis about behavior, not recovered truth.
+- [angr](https://docs.angr.io/en/latest/) — Python binary-analysis platform with IR lifting, control-flow/data-dependency analysis, symbolic execution, and decompilation components. Useful for authorized static/dynamic analysis automation; solver results are bounded by path explosion, environment models, and timeouts.
+- [albertan017/LLM4Decompile](https://github.com/albertan017/LLM4Decompile) — open decompilation models plus re-compilation/re-executability evaluation. The important verifier is behavioral: regenerated source must compile and pass predefined assertions, which is stronger than text similarity but still not proof of exact source recovery.
+- Deep map: [Defensive cybersecurity and reverse-engineering verification](docs/domain-maps/cybersecurity-defense.md).
 
 ## Inference & Serving
 
@@ -227,7 +266,9 @@ RLVR generalizes to any domain with a machine-checkable oracle — but oracle st
 - [vllm-project/vllm](https://github.com/vllm-project/vllm) — the default open serving engine; continuous batching, PagedAttention, broad hardware support.
 - [sgl-project/sglang](https://github.com/sgl-project/sglang) — serving with first-class structured output and radix caching; strong on MoE and agentic workloads.
 - [NVIDIA/TensorRT-LLM](https://github.com/NVIDIA/TensorRT-LLM) — maximum-performance NVIDIA inference, incl. Blackwell-specific kernels.
+- [ai-dynamo/dynamo](https://github.com/ai-dynamo/dynamo) — datacenter-scale orchestration above vLLM/SGLang/TensorRT-LLM: disaggregated prefill/decode, KV-aware routing, cache management, and autoscaling. Use when the serving problem is multi-GPU/multi-node coordination, not single-node engine choice.
 - [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) — CPU/edge inference; also the quantization format ecosystem everyone uses.
+- [ollama/ollama](https://github.com/ollama/ollama) — local-model packaging, serving, desktop/agent integrations, and a small OpenAI/Anthropic-compatible API surface. The practical local-model control plane for development agents; not a substitute for high-throughput serving infrastructure.
 - [flashinfer-ai/flashinfer](https://github.com/flashinfer-ai/flashinfer) — the attention/kernel library inside the serving engines.
 - [LMCache/LMCache](https://github.com/LMCache/LMCache) — KV-cache offloading/sharing layer; matters for long-context agent workloads.
 - [huggingface/text-embeddings-inference](https://github.com/huggingface/text-embeddings-inference) — embedding serving for retrieval pipelines (Rust).
@@ -316,7 +357,7 @@ The architectural invariant is externalization. Transcripts are expendable worki
 - [Claude Code hooks](https://code.claude.com/docs/en/hooks) — deterministic lifecycle hooks around sessions, turns, and tool calls. Use hooks for invariants the agent must not be trusted to remember: run tests before stop, block dangerous commands, and write audit records.
 - [MCP security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices) — confused-deputy and token-passthrough failure modes. Treat every MCP server as a privilege boundary with its own authorization semantics, not as a neutral pipe for tools.
 - [e2b-dev/runtime](https://github.com/e2b-dev/runtime) and [E2B docs](https://docs.e2b.dev/) — agent execution infrastructure: one Firecracker microVM per sandbox, fast startup from snapshots, and pause/resume persistence for filesystem and memory. Read it as an answer to "where does untrusted model-generated code run?"
-- [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) and [OpenHands/software-agent-sdk](https://github.com/OpenHands/software-agent-sdk) — an open end-to-end system for studying Devin-class coding-agent operations: agent server, conversation/event APIs, workspace/sandbox lifecycle, automation surfaces, and local/cloud execution. Evidence about OpenHands, not about Devin's internals — that distinction is the method.
+- [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) and [OpenHands/software-agent-sdk](https://github.com/OpenHands/software-agent-sdk) — the current open OpenHands stack for studying Devin-class coding-agent operations: Agent Canvas as a self-hosted control center, the SDK/Agent Server for conversations/tools/workspaces/events, automation surfaces, and local/container/cloud execution. Evidence about OpenHands, not about Devin's internals — that distinction is the method.
 - [browser-use/browser-use](https://github.com/browser-use/browser-use) and [Playwright](https://playwright.dev/docs/intro) — split the browser problem correctly: browser-use is the open agent decision loop; Playwright/CDP is the programmable actuator, trace recorder, and debugging substrate. Production browser agents need both layers and a permission model in front of irreversible actions.
 
 **Subagents, parallelism & human handoff**
@@ -350,23 +391,9 @@ These are deliberately small enough to build, but hard enough to expose real sys
 - [open-telemetry/opentelemetry-python-contrib](https://github.com/open-telemetry/opentelemetry-python-contrib) — incl. GenAI semantic conventions; the vendor-neutral instrumentation path.
 - [guardrails-ai/guardrails](https://github.com/guardrails-ai/guardrails) — output validation/repair at the boundary.
 
-## Reading the Frontier: Post-Training, Agentic RL & Inference Roles
-
-Careers pages are primary sources. What frontier labs hire for is the ground truth of what the production stack actually is — more current than any paper, because the org chart has to ship. The pattern to look for is the closed loop: environments, verifiers/rewards, data flywheels, distributed training, inference/serving, evaluation. A staff-level engineer understands every link, because the loop only moves as fast as its slowest one. These pages are where you watch that loop evolve.
-
-- [Prime Intellect — careers](https://www.primeintellect.ai/careers) — the clearest public example: open roles tile the entire loop almost one-to-one (distributed training, RL, RL infrastructure, inference, data & evaluation, plus agentic-RL applied researchers and a sandbox platform team). One page that teaches you how an open-weights post-training operation is structured.
-- [Mistral AI — careers](https://jobs.ashbyhq.com/mistral.ai) — Europe's open-weight frontier lab; worth tracking for how a smaller lab staffs the same loop with fewer people. The board is JS-rendered (Ashby), so read it in a browser.
-- [DeepSeek — talent](https://talent.deepseek.com/) — sparse and JS-gated, but read it alongside their open engineering output (MLA, GRPO, DualPipe/DeepEP-class infrastructure papers): the evidence that a small team with deep infrastructure fluency can define the frontier. What to verify in any such team: whether they own their training/inference stack or rent it.
-- [Moonshot AI / Kimi — careers](https://careers.kimi.ai/social) — the Kimi line is one of the strongest public demonstrations of agentic RL at scale; the hiring board shows which capabilities they consider scarce enough to buy.
-- [Alibaba Qwen — example research role](https://careers-tongyi.alibaba.com/off-campus/position-detail?positionId=7000033602) — a single Token Foundry role spec that spans multimodal pre-training (data curation, mixture ratios, scaling-law prediction), post-training (SFT/RLHF iteration, capability evals), and agentic RL (RL for reasoning and task execution, multimodal test-time scaling). The closed loop expressed as one job description — in Chinese; translate it, the structure is the point.
-- [ByteDance Seed — careers](https://seed.bytedance.com/en/career) — roles across LLM research, pre-training infrastructure, training performance & core kernels, and alignment/preparedness. Note the kernel-level performance roles: at frontier scale, training efficiency is a research problem, not an ops one.
-- [Zhipu / Z.ai — join us](https://www.zhipuai.cn/en/joinus) — the GLM-series lab; even their campus R&D postings center on developing and optimizing RL training frameworks. A signal of where the marginal hire goes across the whole industry.
-
----
-
 ## How to read this map
 
-The stack compounds in order: you cannot evaluate what you cannot serve, cannot post-train what you cannot evaluate, cannot trust an agent whose outputs are not machine-checked. Most teams invert this and start with fine-tuning. Start with evals and verifiers; training is the last step, not the first.
+The stack compounds in order: you cannot evaluate what you cannot serve, cannot post-train what you cannot evaluate, cannot trust an agent whose outputs are not machine-checked, and cannot turn a benchmark into engineering evidence without provenance and non-claims. Most teams invert this and start with fine-tuning. Start with evals and verifiers; training is the last step, not the first. Use the Atlas as a treasure map: follow the artifacts, inspect the harness, and distrust any score whose oracle you cannot audit.
 
 ## Contributing
 
