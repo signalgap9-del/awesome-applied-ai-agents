@@ -1,0 +1,18 @@
+# Line-ending discipline: the repository stores LF and checks out LF on every
+# platform. Byte-determinism of the generated exports depends on this; do not
+# rely on per-machine core.autocrlf settings.
+* text=auto eol=lf
+
+# Generated export formats are text and diffable, but their bytes are fixed
+# by scripts/build_exports.py and must round-trip unchanged.
+exports/** text eol=lf
+
+# Defensive explicitness for the machine-readable layer.
+*.json text eol=lf
+*.jsonl text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.cff text eol=lf

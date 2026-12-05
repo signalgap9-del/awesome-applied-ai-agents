@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/signalgap9-del/awesome-applied-ai-agents/main/schemas/domains.schema.json",
+  "title": "Applied AI Observatory domain catalog",
+  "description": "Schema for data/domains.json: the domain catalog of the Applied AI Engineering Observatory. A domain record is an engineering analysis object, not a scoreboard row. It records why the domain is hard for agents, which oracle layers exist, what those oracles do not prove, which implementation primitives make agentic work inspectable, and what remains unresolved. This catalog deliberately does not emit composite maturity scores: numerical benchmark results are one evidence type, and engineering validity, oracle strength, implementation fidelity, reproducibility, and design judgment are first-class signals that resist numeric collapse.",
+  "type": "object",
+  "required": ["schema_version", "retrieval_date", "domains", "roadmap_domains"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "applied-ai-observatory/0.1"
+    },
+    "retrieval_date": {
+      "$ref": "evidence.schema.json#/$defs/retrievalDate"
+    },
+    "domains": {
+      "type": "array",
+      "description": "Seeded domain records. A domain enters this array only when it has primary sources, concrete oracle analysis, representative tools, evaluation non-claims, and a human-readable domain map.",
+      "items": {
+        "$ref": "#/$defs/domain"
+      }
+    },
+    "roadmap_domains": {
+      "type": "array",
+      "description": "Explicitly planned domains. Roadmap entries are intentionally sparse: they prevent silent scope drift without pretending that shallow coverage exists. They are not coverage claims.",
+      "items": {
+        "$ref": "#/$defs/roadmapDomain"
+      }
+    }
+  },
+  "$defs": {
+    "domain": {
+      "type": "object",
+      "required": [
+        "id",
+        "slug",
+        "name",
+        "status",
+        "coverage",
+        "domain_map",
+        "engineering_problem",
+        "why_agents_are_hard",
+        "oracle_profile",
+        "implementation_primitives",
+        "representative_open_source_tools",
+        "evaluation_benchmarks",
+        "business_impact",
+        "unresolved_problems",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "evidence.schema.json#/$defs/domainId"
+        },
+        "slug": {
+          "$ref": "evidence.schema.json#/$defs/stableId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": ["seeded", "planned"]
+        },
+        "coverage": {
+          "type": "string",
+          "enum": ["deep-initial", "planned-not-yet-covered"],
+          "description": "Coverage honesty label. deep-initial means a real domain map exists; anything sparser belongs in roadmap_domains."
+        },
+        "domain_map": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Relative path to the human-readable domain map. The validator checks that this file exists."
+        },
+        "engineering_problem": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One-sentence statement of the engineering problem, in terms of artifacts and their required agreement, not in terms of model capability."
+        },
+        "why_agents_are_hard": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Concise difficulty mechanisms. These are engineering properties of the domain (verification cost, irreversibility, state opacity), not complaints about model quality."
+        },
+        "oracle_profile": {
+          "type": "object",
+          "description": "The verification structure of the domain. Recording what passes do not prove is the main defense against benchmark inflation.",
+          "required": [
+            "primary_oracle_ids",
+            "dominant_oracle_type",
+            "binary_components",
+            "continuous_components",
+            "non_claims"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "primary_oracle_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "evidence.schema.json#/$defs/oracleId"
+              },
+              "minItems": 1,
+              "description": "References to concrete oracle records in data/oracles.json. Cross-file references use exact ID strings, not display names."
+            },
+            "dominant_oracle_type": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Short characterization of the dominant verification pattern, e.g. layered deterministic checks plus bounded behavioral simulation."
+            },
+            "binary_components": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Machine-checkable pass/fail components available in this domain. Binary does not mean sufficient: legality is not correctness."
+            },
+            "continuous_components": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Tolerance-band, statistical, or multi-objective components where correctness is a measured degree, not a bit. Most physical-domain truth lives here."
+            },
+            "non_claims": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "description": "What passing this domain's oracle ladder explicitly does not establish: production readiness, safety, physical transfer, business value. First-class content, never omitted for brevity."
+            }
+          }
+        },
+        "implementation_primitives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Reusable architectural patterns that make agentic work in this domain inspectable or safer. These are patterns, not product inventory."
+        },
+        "representative_open_source_tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/domainTool"
+          },
+          "description": "Representative open tools with their verification-relevant role. Representative means evidence-backed and load-bearing, not exhaustive."
+        },
+        "evaluation_benchmarks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/domainBenchmark"
+          },
+          "description": "Evaluation mechanisms for the domain. The evaluation_type and evidence_note must capture methodology scope and non-claims; benchmark scores without provenance are not evidence of engineering capability."
+        },
+        "business_impact": {
+          "type": "object",
+          "description": "Credible value assessment. Usually inference-grade: honest synthesis labeled as such beats unsourced certainty.",
+          "required": ["summary", "confidence", "evidence_note"],
+          "additionalProperties": false,
+          "properties": {
+            "summary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "confidence": {
+              "$ref": "evidence.schema.json#/$defs/confidenceLabel"
+            },
+            "evidence_note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "unresolved_problems": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Open research and engineering gaps. These are part of the domain's truth, not admissions of weakness."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "evidence.schema.json#/$defs/evidence"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "domainTool": {
+      "type": "object",
+      "required": ["id", "name", "url", "role", "confidence", "evidence_note"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "evidence.schema.json#/$defs/toolId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "$ref": "evidence.schema.json#/$defs/sourceUrl"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Functional role relevant to verification and agent integration, not marketing copy."
+        },
+        "confidence": {
+          "$ref": "evidence.schema.json#/$defs/confidenceLabel"
+        },
+        "evidence_note": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "domainBenchmark": {
+      "type": "object",
+      "required": ["id", "name", "url", "evaluation_type", "confidence", "evidence_note"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "evidence.schema.json#/$defs/benchmarkId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "$ref": "evidence.schema.json#/$defs/sourceUrl"
+        },
+        "evaluation_type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What kind of measurement this is: oracle structure, fixture discipline, access policy, scoring mechanism. The methodology class matters more than any headline number."
+        },
+        "confidence": {
+          "$ref": "evidence.schema.json#/$defs/confidenceLabel"
+        },
+        "evidence_note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exactly what is established about this benchmark here, including whether results were independently replicated (usually not) and which non-claims the benchmark itself declares."
+        }
+      }
+    },
+    "roadmapDomain": {
+      "type": "object",
+      "required": ["id", "slug", "name", "status", "coverage", "seed_question", "candidate_oracle_types"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "evidence.schema.json#/$defs/domainId"
+        },
+        "slug": {
+          "$ref": "evidence.schema.json#/$defs/stableId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "const": "planned"
+        },
+        "coverage": {
+          "type": "string",
+          "const": "planned-not-yet-covered"
+        },
+        "seed_question": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The engineering verification question that would anchor a real domain map."
+        },
+        "candidate_oracle_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

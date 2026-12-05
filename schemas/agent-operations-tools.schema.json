@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/signalgap9-del/awesome-applied-ai-agents/main/schemas/agent-operations-tools.schema.json",
+  "title": "Applied AI Observatory agent operations capability and tool catalog",
+  "description": "Schema for data/agent_operations_tools.json: cross-cutting operational capabilities for production agent systems and representative tool implementations. A correct artifact is worthless if the runtime loses state, duplicates side effects, leaks credentials, exceeds budget, or cannot resume after human approval. Capabilities are architectural requirements with design invariants and evaluation questions; tools are evidence-backed representative implementations, not endorsements. Inclusion is based on documented behavior, not vendor claims.",
+  "type": "object",
+  "required": ["schema_version", "retrieval_date", "capabilities", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "applied-ai-observatory/0.1"
+    },
+    "retrieval_date": {
+      "$ref": "evidence.schema.json#/$defs/retrievalDate"
+    },
+    "capabilities": {
+      "type": "array",
+      "description": "Cross-domain operational capabilities such as durable execution or cost enforcement. Capabilities are requirements; they exist whether or not any tool satisfies them.",
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "tools": {
+      "type": "array",
+      "description": "Representative implementations. Representative means the mechanism is documented and load-bearing; this is not a product ranking and does not emit one.",
+      "items": {
+        "$ref": "#/$defs/operationsTool"
+      }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "required": ["id", "name", "problem", "design_invariant", "evaluation_questions"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "evidence.schema.json#/$defs/capabilityId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "problem": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The operational failure this capability exists to prevent."
+        },
+        "design_invariant": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The property a correct implementation must preserve under crashes, retries, adversarial input, or scale. The invariant, not the feature list, is what makes the capability testable."
+        },
+        "evaluation_questions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Questions an engineer should ask to test whether a system actually holds the invariant, because capability claims are usually unchecked vendor narrative until tested."
+        }
+      }
+    },
+    "operationsTool": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "url",
+        "capability_ids",
+        "open_source",
+        "deployment_model",
+        "role",
+        "production_relevance",
+        "cautions",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "evidence.schema.json#/$defs/toolId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "$ref": "evidence.schema.json#/$defs/sourceUrl"
+        },
+        "capability_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "evidence.schema.json#/$defs/capabilityId"
+          },
+          "minItems": 1,
+          "description": "Capabilities this tool implements. References must resolve to capability records in this file."
+        },
+        "open_source": {
+          "type": ["boolean", "null"],
+          "description": "Whether the implementation is open source when publicly known; null when unknown. Do not guess."
+        },
+        "deployment_model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short operational form: library, self-hosted service, cloud service, hybrid, or similar. Deployment shape determines which operational risks the user still owns."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Concise functional description grounded in documented behavior."
+        },
+        "production_relevance": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why an applied-AI engineer should care, in terms of the operational failure it addresses."
+        },
+        "cautions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Operational boundaries, misuse modes, or scope limits. The cautions are part of the record's value; a tool entry without them is marketing."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "evidence.schema.json#/$defs/evidence"
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}
