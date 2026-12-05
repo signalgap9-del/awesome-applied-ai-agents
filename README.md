@@ -18,6 +18,7 @@ This is not a dump of every paper in the field. Each entry is here because it is
 - [Training Strategy: Data, Scaling & Hyperparameters](#training-strategy-data-scaling--hyperparameters)
 - [Python for Scientific & Engineering AI](#python-for-scientific--engineering-ai)
 - [Rust for AI Infrastructure](#rust-for-ai-infrastructure)
+- [Product-Grade Agent Operations](#product-grade-agent-operations)
 - [Production & Observability](#production--observability)
 - [Reading the Frontier: Post-Training, Agentic RL & Inference Roles](#reading-the-frontier-post-training-agentic-rl--inference-roles)
 
@@ -274,6 +275,56 @@ Why Rust keeps showing up in agent infrastructure: single-binary distribution fo
 - [0xPlaygrounds/rig](https://github.com/0xPlaygrounds/rig) — LLM application/agent framework in Rust.
 - [qdrant/qdrant](https://github.com/qdrant/qdrant) — vector database in Rust; the retrieval backing store behind a lot of production RAG.
 - [tokio-rs/tokio](https://github.com/tokio-rs/tokio) — the async runtime; relevant because agent tool execution is an orchestration-of-IO problem.
+
+## Product-Grade Agent Operations
+
+Model quality is only one component of a useful agent. The product is the operating layer around it: what enters the context window, what state is written outside the transcript, whether execution survives a crash, which actions require approval, what is recorded for audit, how much a task costs, how failure is recovered, and when a human takes over. This is how to study the systems engineering behind Devin-class agents without pretending to know proprietary internals: open harnesses, official product documentation, and published engineering postmortems are evidence; guesses are not.
+
+The architectural invariant is externalization. Transcripts are expendable working memory; plans, artifacts, approvals, tool effects, and budgets belong in durable stores with schemas and ownership. Once state is external, context can be compacted, workers can restart, subagents can run in parallel, and a human can inspect or resume the task.
+
+**Context, memory & session continuity**
+
+- [Anthropic — Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) — the clearest public mental model: context is a finite resource with diminishing returns; optimize for the smallest high-signal token set. Covers compaction, structured note-taking, and subagent isolation as distinct levers, not synonyms.
+- [LangChain — How agents can use filesystems for context engineering](https://www.langchain.com/blog/how-agents-can-use-filesystems-for-context-engineering) — the concrete external-memory pattern: write large tool outputs, plans, and subagent artifacts to files, then grep/read only the needed slices. A filesystem is not memory by default; write discipline and schemas make it one.
+- [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence) and [OpenAI Agents SDK sessions](https://openai.github.io/openai-agents-python/sessions/) — two concrete continuity designs: thread checkpoints versus cross-thread stores in LangGraph; client-managed sessions versus provider-managed conversation state in OpenAI. Pick one canonical layer; mixing them without reconciliation duplicates history and token spend.
+- [Claude Code memory](https://code.claude.com/docs/en/memory) — file-backed project/user memory (`CLAUDE.md`/`AGENTS.md` plus auto memory). Important boundary: memory is context, not enforcement; deterministic rules belong in hooks/permissions, not in instructions the model may overlook.
+
+**Durable execution & failure recovery**
+
+- [Temporal — Durable Execution](https://docs.temporal.io/durable-execution) and [workflow replay](https://docs.temporal.io/workflows) — event-sourced recovery: completed steps enter an Event History, replay rebuilds state, and side effects belong in activities. The test for an agent runtime is simple: if a model call, shell command, browser action, or deployment is outside the recorded boundary, replay cannot protect it; if it is not idempotent, retries can duplicate it.
+- [Restate — key concepts](https://docs.restate.dev/foundations/key-concepts) and [external events](https://docs.restate.dev/develop/ts/external-events) — journaled execution with exactly-once invocation semantics at the orchestration layer, keyed Virtual Objects for stateful entities such as sessions/agents, and awakeables/signals that survive restarts. The last primitive matters when "wait for human approval" means hours, not a synchronous HTTP request.
+
+**Permissions, hooks & execution isolation**
+
+- [Claude Code permissions](https://code.claude.com/docs/en/permissions) — tiered allow/ask/deny rules evaluated outside the model. The important design point is not Claude-specific: authority must live in the tool broker, because prompts and memory are advisory.
+- [Claude Code hooks](https://code.claude.com/docs/en/hooks) — deterministic lifecycle hooks around sessions, turns, and tool calls. Use hooks for invariants the agent must not be trusted to remember: run tests before stop, block dangerous commands, and write audit records.
+- [MCP security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices) — confused-deputy and token-passthrough failure modes. Treat every MCP server as a privilege boundary with its own authorization semantics, not as a neutral pipe for tools.
+- [e2b-dev/runtime](https://github.com/e2b-dev/runtime) and [E2B docs](https://docs.e2b.dev/) — agent execution infrastructure: one Firecracker microVM per sandbox, fast startup from snapshots, and pause/resume persistence for filesystem and memory. Read it as an answer to "where does untrusted model-generated code run?"
+- [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) and [OpenHands/software-agent-sdk](https://github.com/OpenHands/software-agent-sdk) — an open end-to-end system for studying Devin-class coding-agent operations: agent server, conversation/event APIs, workspace/sandbox lifecycle, automation surfaces, and local/cloud execution. Evidence about OpenHands, not about Devin's internals — that distinction is the method.
+- [browser-use/browser-use](https://github.com/browser-use/browser-use) and [Playwright](https://playwright.dev/docs/intro) — split the browser problem correctly: browser-use is the open agent decision loop; Playwright/CDP is the programmable actuator, trace recorder, and debugging substrate. Production browser agents need both layers and a permission model in front of irreversible actions.
+
+**Subagents, parallelism & human handoff**
+
+- [Anthropic — How we built our multi-agent research system](https://www.anthropic.com/research/multi-agent-research-system) — the best public production postmortem in this area: orchestrator-worker design, persistent plan memory, evaluation methodology, deployment/reliability failures, and the cost math. In their internal eval the multi-agent system outperformed single-agent Opus 4 by 90.2% on breadth-first research, while multi-agent systems used roughly 15× the tokens of chat; parallelism is purchased with tokens, and tightly coupled coding work often does not parallelize cleanly.
+- [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) and [OpenAI Agents SDK handoffs](https://openai.github.io/openai-agents-python/handoffs/) — two delegation-boundary designs: isolated context/tool access versus explicit control transfer with input filters. The design question is the same in both: what state crosses the boundary, and what remains local to the worker? Context hygiene is the reliable win; parallel speedup is secondary and still metered.
+- [OpenAI Agents SDK human-in-the-loop](https://openai.github.io/openai-agents-python/human_in_the_loop/) and [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) — two implementations of the same necessary primitive: pause before sensitive tools, serialize state, collect a human decision, and resume the same run rather than starting a new one. Human handoff is state machinery, not a chat message.
+
+**Traces, cost & operational evals**
+
+- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) and [Arize OpenInference](https://github.com/Arize-ai/openinference) — the emerging vendor-neutral schema and a working OTel-compatible implementation covering agents, tools, guardrails, evaluators, token counts, and latency. OTel GenAI is still marked development; hide either schema behind your internal telemetry interface.
+- [Langfuse token and cost tracking](https://langfuse.com/docs/observability/features/token-and-cost-tracking) — usage/cost broken down by token type, model, user, and feature. Instrument phases and retries explicitly; otherwise a "cheap" final answer hides expensive recovery loops, and gateway plus application reporting can double-count the same call.
+- [LiteLLM budgets](https://docs.litellm.ai/docs/proxy/budgets) and [rate limits](https://docs.litellm.ai/docs/proxy/rate_limits) — enforcement rather than measurement: dollar budgets scoped by key, user, team, customer, or agent session, plus token/request rate limits. Put cost policy at a gateway/control point when multiple agents share provider keys; it caps blast radius, but does not tell you whether the task spent tokens well.
+- [LangSmith observability](https://docs.langchain.com/langsmith/observability) and [evaluation](https://docs.langchain.com/langsmith/evaluation) — not the only implementation, but the clearest documented loop from production trace → dataset example → offline regression experiment → online evaluator. The vendor matters less than the loop.
+
+**Research roadmap: artifacts worth building**
+
+These are deliberately small enough to build, but hard enough to expose real systems issues.
+
+- `agent-ci` — a CI runner for golden agent tasks: fixed environments, seeded inputs, versioned prompts/tools/models, stored traces, and gates on task success plus cost/latency budgets. Treat behavior regression like compiler regression, not anecdote.
+- `durable-task-ledger` — append-only events for plan/step/approval/tool-effect/artifact plus materialized task state. Chaos-test it by killing workers mid-tool-call; prove no duplicate side effects, lost approvals, or impossible states.
+- `subagent-orchestrator-bench` — compare sequential, parallel, and hybrid execution on research/coding tasks; measure wall-clock speedup, unique coverage, duplicate work, merge conflicts, token amplification, and failure containment.
+- `context-compaction-evaluator` — long-horizon tasks with planted constraints, decisions, and dependencies; compare raw transcripts, summarization, filesystem notes, and memory stores across forced restarts. Score recall, contradiction, task completion, and token cost.
+- `cost-latency-regression-harness` — per-phase budgets for input/output/cached tokens, tool time, retry amplification, queueing, and end-to-end p50/p95. A passing agent that doubles cost because a compaction heuristic changed is a regression.
 
 ## Production & Observability
 
