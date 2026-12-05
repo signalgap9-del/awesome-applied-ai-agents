@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: >-
+  If you use this repository or its machine-readable knowledge layer,
+  please cite it as below.
+type: dataset
+title: >-
+  Awesome Applied AI Agents: an engineering evidence map and observatory
+  for applied AI agent work
+abstract: >-
+  A curated map of the applied AI agent engineering stack together with
+  the Applied AI Engineering Observatory: evidence-backed domain maps,
+  oracle/verifier analysis, implementation primitives, and machine-readable
+  records. Numerical benchmark results are treated as one evidence type
+  among several; engineering validity, oracle strength, implementation
+  fidelity, reproducibility, and explicit non-claims are first-class.
+authors:
+  - family-names: Im
+    given-names: Yunseop
+date-released: 2026-12-05
+license: Apache-2.0
+repository-code: https://github.com/signalgap9-del/awesome-applied-ai-agents
+url: https://github.com/signalgap9-del/awesome-applied-ai-agents
+keywords:
+  - applied AI engineering
+  - AI agents
+  - oracle design
+  - RLVR
+  - engineering verification
+  - benchmark methodology
+  - evidence provenance
+  - agent operations

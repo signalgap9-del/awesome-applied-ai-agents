@@ -6,6 +6,8 @@ Canonical evidence retrieval date for this seed: `2026-12-05`
 
 The `data/` directory is the machine-readable index for the repository. It is designed for both human inspection and retrieval by AI agents: stable identifiers, explicit evidence, concise claims, and no hidden scoring logic. It is **not** a leaderboard and does not emit a composite maturity score unless the underlying measurements are public and reproducible.
 
+The machine-enforceable parts of this contract are encoded as JSON Schema (draft 2020-12) in [`schemas/`](../schemas/) and enforced by `scripts/validate_data.py` in CI. Where this document and the schemas disagree, treat it as a bug and fix them together — the contract is one thing expressed in two forms, not two competing contracts.
+
 ## Files
 
 | File | Role |

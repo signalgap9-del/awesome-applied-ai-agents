@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/signalgap9-del/awesome-applied-ai-agents/main/schemas/oracles.schema.json",
+  "title": "Applied AI Observatory oracle and verifier catalog",
+  "description": "Schema for data/oracles.json: the oracle/verifier taxonomy and concrete oracle implementations. An oracle is not perfect truth; it is a defined checker with a defined scope. The central design question of this repository is oracle strength: what a pass actually proves, what it cannot prove, how an optimizing agent may satisfy the letter while violating the intent, and what the checker costs. Numeric scores produced by an oracle are downstream of these properties, never a substitute for them.",
+  "type": "object",
+  "required": ["schema_version", "retrieval_date", "oracle_types", "oracles"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "applied-ai-observatory/0.1"
+    },
+    "retrieval_date": {
+      "$ref": "evidence.schema.json#/$defs/retrievalDate"
+    },
+    "oracle_types": {
+      "type": "array",
+      "description": "Reusable oracle classes. The type captures the verification mechanism and its structural failure modes, independent of any domain.",
+      "items": {
+        "$ref": "#/$defs/oracleType"
+      }
+    },
+    "oracles": {
+      "type": "array",
+      "description": "Concrete oracle implementations or evaluation mechanisms. Both proves and does_not_prove are required: a checker whose scope is unstated is a benchmark-inflation machine.",
+      "items": {
+        "$ref": "#/$defs/oracle"
+      }
+    }
+  },
+  "$defs": {
+    "oracleType": {
+      "type": "object",
+      "required": ["id", "name", "definition", "typical_strength", "reward_use", "typical_failure_modes"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "evidence.schema.json#/$defs/oracleTypeId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "typical_strength": {
+          "$ref": "evidence.schema.json#/$defs/oracleStrength"
+        },
+        "reward_use": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How this oracle class may legitimately be used in evaluation or RLVR, including the preconditions (pinned versions, seeds, budgets) that make the reward meaningful."
+        },
+        "typical_failure_modes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Structural ways this oracle class produces misleading signal. These are properties of the mechanism, not of any particular implementation."
+        }
+      }
+    },
+    "oracle": {
+      "type": "object",
+      "required": [
+        "id",
+        "domain_ids",
+        "name",
+        "oracle_type",
+        "strength",
+        "input_artifacts",
+        "output",
+        "proves",
+        "does_not_prove",
+        "reward_hacking_modes",
+        "implementation_hint",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "evidence.schema.json#/$defs/oracleId"
+        },
+        "domain_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "evidence.schema.json#/$defs/domainId"
+          },
+          "minItems": 1,
+          "description": "Domains this oracle operates in. References must resolve to records in data/domains.json."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oracle_type": {
+          "$ref": "evidence.schema.json#/$defs/oracleTypeId",
+          "description": "The oracle class this implementation instantiates. Must resolve to oracle_types in this file."
+        },
+        "strength": {
+          "$ref": "evidence.schema.json#/$defs/oracleStrength",
+          "description": "Strength for the claim this specific implementation can actually support, which may be weaker than its type's typical strength. A simulator-backed oracle never outruns the validation status of the simulator itself."
+        },
+        "input_artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Everything the check depends on: artifact, configuration, pinned versions, fixtures. If an input is unpinned, the verdict is unstable."
+        },
+        "output": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the oracle emits: report shape, verdict granularity, exit semantics."
+        },
+        "proves": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Exactly what a pass establishes, conditioned on pinned inputs and stated semantics. Kept deliberately narrow."
+        },
+        "does_not_prove": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "What a pass does not establish. Required for every seeded entry because this list is the main defense against over-claiming."
+        },
+        "reward_hacking_modes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Ways an optimizing agent may satisfy the letter of the check while violating its intent. Recorded because any oracle used as a reward will be adversarially optimized against."
+        },
+        "implementation_hint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Operational guidance for making the oracle deterministic, inspectable, and reproducible: exact commands, pinning discipline, artifact archival."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "evidence.schema.json#/$defs/evidence"
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

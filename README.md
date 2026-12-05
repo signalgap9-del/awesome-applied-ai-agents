@@ -8,9 +8,16 @@ This is not a dump of every paper in the field. Each entry is here because it is
 
 The README remains the curated stack map. Alongside it, the **Applied AI Engineering Observatory** is the repository's structured knowledge layer: evidence-backed domain maps, oracle/verifier analysis, implementation primitives, and machine-readable JSON for humans and AI agents.
 
+This is **not a leaderboard and not a numeric-benchmark warehouse**. Engineering domains — CAD, robotics, quantum, chip design, laboratory operations — cannot be ranked by a score, because what a result means depends on oracle strength, implementation fidelity, reproducibility, fixture provenance, and failure cost. Numerical results are one evidence type here, and often a weak one when stripped of methodology and non-claims. The first-class objects of this repository are engineering judgments: what an oracle proves, what it does not prove, how it can be reward-hacked, what an implementation would actually have to guarantee. The repository deliberately emits no composite scores.
+
 - Start here: [Applied AI Engineering Observatory](docs/applied-ai-engineering-observatory.md)
 - Initial domain maps: [Electrical CAD / PCB engineering](docs/domain-maps/electrical-cad.md), [Quantum computing](docs/domain-maps/quantum-computing.md), [Robotics simulation](docs/domain-maps/robotics-simulation.md)
 - Machine-readable layer: [data/schema.md](data/schema.md), [data/domains.json](data/domains.json), [data/oracles.json](data/oracles.json), [data/agent_operations_tools.json](data/agent_operations_tools.json)
+- Machine contract: JSON Schema (draft 2020-12) in [schemas/](schemas/), validated in CI against every commit
+- Derived exports for analysts and agents: [exports/](exports/README.md) (CSV/JSONL/YAML + flattened evidence/provenance view, deterministic and freshness-checked)
+- Integrity tooling: [scripts/validate_data.py](scripts/validate_data.py), [scripts/check_links.py](scripts/check_links.py), [scripts/build_exports.py](scripts/build_exports.py)
+- Package metadata: [datapackage.json](datapackage.json) (Frictionless-style) and [CITATION.cff](CITATION.cff)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) — evidence-first, confidence labels, no unverified hype. Changes in [CHANGELOG.md](CHANGELOG.md). Licensed [Apache-2.0](LICENSE).
 
 ## Contents
 
