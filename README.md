@@ -1,6 +1,6 @@
 # Awesome Applied AI Agents
 
-A treasure map and working knowledge commons for applied AI engineers and scientists: current agent harnesses, tool-use surfaces, post-training and RL infrastructure, evaluation and verifier stacks, inference serving, local-model tooling, retrieval, and the Python/Rust substrate underneath.
+A treasure map and working knowledge commons for applied AI engineers and scientists: current agent harnesses, tool-use surfaces, post-training and RL infrastructure, evaluation and verifier stacks, inference serving, local-model tooling, domain-specific scientific/financial infrastructure, retrieval, and the Python/Rust substrate underneath.
 
 This is not a company-intelligence dashboard, not a numeric leaderboard, and not a dump of every paper in the field. Entries are included because they are **current and operationally useful**, **foundational** (the ideas everything else inherits from), or **load-bearing artifacts** worth inspecting critically. Older lineage appears only where it explains the present stack; it does not define the center of gravity. Maintained as I read, run, and break things.
 
@@ -11,6 +11,7 @@ The README remains the curated stack map. Alongside it, the **Applied AI Enginee
 This is **not a leaderboard and not a numeric-benchmark warehouse**. Engineering domains — CAD, robotics, quantum, chip design, laboratory operations — cannot be ranked by a score, because what a result means depends on oracle strength, implementation fidelity, reproducibility, fixture provenance, and failure cost. Numerical results are one evidence type here, and often a weak one when stripped of methodology and non-claims. The first-class objects of this repository are engineering judgments: what an oracle proves, what it does not prove, how it can be reward-hacked, what an implementation would actually have to guarantee. The repository deliberately emits no composite scores.
 
 - Start here: [Applied AI Engineering Observatory](docs/applied-ai-engineering-observatory.md)
+- Landscape references: [Traditional ML landscape in the agent era](docs/traditional-ml-landscape.md), [Industrial ontologies for AI agents — research capture](docs/industrial-ontology-research.md)
 - Initial domain maps: [Electrical CAD / PCB engineering](docs/domain-maps/electrical-cad.md), [Quantum computing](docs/domain-maps/quantum-computing.md), [Robotics simulation](docs/domain-maps/robotics-simulation.md), [Defensive cybersecurity](docs/domain-maps/cybersecurity-defense.md)
 - Machine-readable layer: [data/schema.md](data/schema.md), [data/domains.json](data/domains.json), [data/oracles.json](data/oracles.json), [data/agent_operations_tools.json](data/agent_operations_tools.json)
 - Machine contract: JSON Schema (draft 2020-12) in [schemas/](schemas/), validated in CI against every commit
@@ -29,7 +30,9 @@ This is **not a leaderboard and not a numeric-benchmark warehouse**. Engineering
 - [Evaluation & Benchmarks](#evaluation--benchmarks)
 - [RL Environments & Verifiable Training Infrastructure](#rl-environments--verifiable-training-infrastructure)
 - [Physical, Scientific & Engineering Oracles](#physical-scientific--engineering-oracles)
+- [Biomedical AI & Laboratory Automation](#biomedical-ai--laboratory-automation)
 - [Defensive Cybersecurity & Reverse Engineering](#defensive-cybersecurity--reverse-engineering)
+- [Financial Markets & Quantitative Research Infrastructure](#financial-markets--quantitative-research-infrastructure)
 - [Inference & Serving](#inference--serving)
 - [Retrieval, Memory & Context](#retrieval-memory--context)
 - [Training Strategy: Data, Scaling & Hyperparameters](#training-strategy-data-scaling--hyperparameters)
@@ -240,6 +243,27 @@ RLVR generalizes to any domain with a machine-checkable oracle — but oracle st
 - [FreeCAD — CAM Workbench](https://wiki.freecad.org/CAM_Workbench) — open toolpath generation; the bridge from geometry to machine instructions.
 - [CAMotics](https://camotics.org/) — G-code simulation before cutting: verifies toolpaths against the stock/material model so crashes happen in software. Another instance of the cheap-simulation-in-front-of-expensive-reality pattern.
 
+
+## Biomedical AI & Laboratory Automation
+
+Scope boundary: this section covers research acceleration, scientific computing, and laboratory automation — not clinical diagnosis, treatment advice, or claims of therapeutic efficacy. Domain/expert models matter here because the objects are not ordinary text: DNA/protein sequences, molecular graphs, 3D structures, medical images, cell/omics data, and robot-executable protocols. A general LLM can orchestrate the workflow, but structure prediction, molecular scoring, image segmentation, and wet-lab validation remain specialized oracle problems. Cartilage repair, tissue engineering, and regenerative medicine are downstream applications of this stack; no model output is a clinical result until validated experimentally and medically.
+
+**Biomolecular structure, design, and genomics**
+
+- [google-deepmind/alphafold3](https://github.com/google-deepmind/alphafold3) — AlphaFold 3 inference pipeline for biomolecular complexes. The code is open, but model parameters and outputs have non-commercial/use-policy restrictions; read the license and weights terms before building products or derivative training pipelines.
+- [jwohlwend/boltz](https://github.com/jwohlwend/boltz) — MIT-licensed Boltz family for biomolecular interaction prediction. Boltz-2 jointly models complex structures and binding affinity and is one of the most practical open starting points for in-silico screening experiments; validate against physics-based or experimental references before treating predictions as evidence.
+- [ArcInstitute/evo2](https://github.com/ArcInstitute/evo2) — long-context genome modeling and design across domains of life, with public checkpoints and inference/training pathways. The infrastructure lesson: biological foundation models are now long-context sequence systems with serious serving/training constraints, not just notebooks.
+- [aqlaboratory/openfold](https://github.com/aqlaboratory/openfold) — trainable PyTorch reproduction of AlphaFold2. Useful for understanding the architecture and training pipeline rather than only calling inference.
+- [RosettaCommons/RFdiffusion](https://github.com/RosettaCommons/RFdiffusion) and [dauparas/ProteinMPNN](https://github.com/dauparas/ProteinMPNN) — protein backbone generation and sequence design primitives. The meaningful pipeline is not a single model call: generate backbones, design sequences, re-predict structure, filter by confidence, then test experimentally.
+- [NVIDIA-BioNeMo/bionemo-framework](https://github.com/NVIDIA-BioNeMo/bionemo-framework) — NVIDIA-optimized reference architectures and recipes for biological foundation models, including Evo2/ESM2/Geneformer-style training and inference. Treat it as accelerated reference infrastructure and inspect current maintenance status before adopting it as a production framework.
+
+**Chemistry, imaging, and lab execution**
+
+- [rdkit/rdkit](https://github.com/rdkit/rdkit) — the cheminformatics base layer: molecular representations, descriptors, fingerprints, substructure search, and 2D/3D operations.
+- [deepchem/deepchem](https://github.com/deepchem/deepchem) — deep-learning toolchain for drug discovery, quantum chemistry, materials, and biology; useful as a broad scientific ML reference more than as a single-model solution.
+- [Project-MONAI/MONAI](https://github.com/Project-MONAI/MONAI) — PyTorch-native healthcare imaging framework with domain-specific transforms, networks, losses, metrics, and multi-GPU training workflows. Relevant to cartilage/tissue research only as imaging/model infrastructure, not as a treatment claim.
+- [Opentrons — simulate your protocol](https://docs.opentrons.com/python-api/reference/execute-simulate/) and [PyLabRobot — logging & validation](https://docs.pylabrobot.org/stable/user_guide/machine-agnostic-features/logging-and-validation/validation.html) — the laboratory-oracle pattern: cheap simulation and explicit validation before expensive physical execution. This is where agents can become useful without pretending that simulation is biology.
+
 ## Defensive Cybersecurity & Reverse Engineering
 
 Scope boundary: this section covers **defensive evaluation, controlled benchmarking, vulnerability repair validation, fuzzing infrastructure, and reverse-engineering correctness for artifacts you own or are authorized to analyze**. It is not a source of operational exploitation guidance. In a public Atlas, the useful object is the verifier architecture: controlled fixtures, differential pre/post-patch evidence, functional regression, containment, provenance, and explicit non-claims.
@@ -252,6 +276,19 @@ Scope boundary: this section covers **defensive evaluation, controlled benchmark
 - [angr](https://docs.angr.io/en/latest/) — Python binary-analysis platform with IR lifting, control-flow/data-dependency analysis, symbolic execution, and decompilation components. Useful for authorized static/dynamic analysis automation; solver results are bounded by path explosion, environment models, and timeouts.
 - [albertan017/LLM4Decompile](https://github.com/albertan017/LLM4Decompile) — open decompilation models plus re-compilation/re-executability evaluation. The important verifier is behavioral: regenerated source must compile and pass predefined assertions, which is stronger than text similarity but still not proof of exact source recovery.
 - Deep map: [Defensive cybersecurity and reverse-engineering verification](docs/domain-maps/cybersecurity-defense.md).
+
+
+## Financial Markets & Quantitative Research Infrastructure
+
+Scope boundary: the public engineering problem is not “attacking Citadel” or promising autonomous profit. It is the compression of the quant-research moat: agents can increasingly automate data ingestion, hypothesis generation, implementation, backtesting, execution simulation, transaction-cost analysis, and falsification. Markets are a weaker-oracle domain than software tests. Backtests are nonstationary, vulnerable to lookahead/survivorship/selection bias, and cannot prove live alpha. Treat every result as a hypothesis under falsification, not as evidence of a money-printing agent.
+
+- [abides-sim/abides](https://github.com/abides-sim/abides) — agent-based interactive discrete-event market simulation modeled on NASDAQ ITCH/OUCH-style protocols, with configurable agent/exchange latencies. The closest public analogue to a controlled market environment for agent research.
+- [microsoft/qlib](https://github.com/microsoft/qlib) — AI-oriented quantitative investment platform covering data processing, model training, workflow management, and backtesting. Useful for studying how ML alpha research is organized; not evidence that a model is tradable.
+- [nautechsystems/nautilus_trader](https://github.com/nautechsystems/nautilus_trader) — Rust-native production-grade event-driven trading engine with Python control, deterministic simulation, multi-venue adapters, and shared backtest/live strategy code. The important engineering object is the reduction of backtest/live divergence — while still documenting what live execution cannot reproduce.
+- [QuantConnect/Lean](https://github.com/QuantConnect/Lean) — mature event-driven algorithmic trading engine with modular models, backtesting, optimization, research workflow, and live deployment support.
+- [vectorbt](https://github.com/polakowo/vectorbt) — vectorized backtesting and large parameter sweeps. Powerful for research throughput and dangerous for exactly the same reason: broad sweeps demand explicit multiple-testing/overfitting controls.
+- [lballabio/quantlib](https://github.com/lballabio/quantlib) — quantitative finance library for pricing, term structures, risk, and financial instruments. Use it as a modeling/reference layer, not as a market simulator.
+- [OpenBB-finance/OpenBB](https://github.com/OpenBB-finance/OpenBB) — open investment research/data platform. Most relevant as a tool/data surface agents can call, while remembering that data provenance and licensing are part of the oracle.
 
 ## Inference & Serving
 
